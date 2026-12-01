@@ -78,7 +78,7 @@ class ChauffeurPanelProvider extends PanelProvider
             )
             ->renderHook(
                 PanelsRenderHook::HEAD_END,
-                fn () => $this->renderPwaHead()
+                fn () => $this->renderPanelStyles() . $this->renderPwaHead()
             )
             ->renderHook(
                 PanelsRenderHook::BODY_END,
@@ -96,6 +96,16 @@ class ChauffeurPanelProvider extends PanelProvider
                 PanelsRenderHook::BODY_END,
                 fn () => Auth::check() ? Blade::render('@include("filament.components.panel-assistant", ["panelType" => "chauffeur"])') : ''
             );
+    }
+
+    /**
+     * Styles partages des pages du panel (stat-card, hero-card, badges...).
+     * Ces classes vivent dans resources/css/app.css, charge par @vite sur le
+     * site public uniquement : sans ce fichier, les pages s'affichent brutes.
+     */
+    protected function renderPanelStyles(): string
+    {
+        return '<link rel="stylesheet" href="' . asset('css/panel-shared.css') . '">';
     }
 
     protected function renderValidationBanner(): string

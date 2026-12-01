@@ -1,0 +1,108 @@
+/*
+ * ResaDZ — styles partagés des panels Filament (loueur et chauffeur).
+ *
+ * Ces classes sont définies dans resources/css/app.css, qui est chargé par
+ * @vite dans le layout du site public uniquement. Les panels Filament n'y ont
+ * pas accès : les pages qui les utilisent s'affichaient donc sans mise en
+ * forme. Ce fichier est servi statiquement, sans étape de build.
+ *
+ * Les définitions ci-dessous sont copiées à l'identique depuis
+ * resources/css/app.css — toute modification doit être reportée des deux côtés.
+ */
+
+/* ---- Stat Card ---- */
+.stat-card {
+    position: relative;
+    overflow: hidden;
+    border-radius: 1rem;
+    padding: 1.25rem;
+    background: white;
+    box-shadow: 0 4px 24px rgba(99, 102, 241, 0.08);
+    transition: all 0.2s ease;
+    border: 1px solid rgba(226, 232, 240, 0.8);
+}
+.dark .stat-card {
+    background: rgb(30, 41, 59);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+}
+.stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 32px rgba(99, 102, 241, 0.12);
+}
+
+.stat-card-orange:hover { box-shadow: 0 8px 32px rgba(255, 107, 44, 0.15); }
+.stat-card-indigo:hover { box-shadow: 0 8px 32px rgba(99, 102, 241, 0.15); }
+.stat-card-green:hover  { box-shadow: 0 8px 32px rgba(16, 185, 129, 0.15); }
+.stat-card-amber:hover  { box-shadow: 0 8px 32px rgba(245, 158, 11, 0.15); }
+.stat-card-red:hover    { box-shadow: 0 8px 32px rgba(239, 68, 68, 0.15); }
+.stat-card-blue:hover   { box-shadow: 0 8px 32px rgba(59, 130, 246, 0.15); }
+
+/* ---- Icon Containers ---- */
+.icon-container {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.75rem;
+}
+.icon-container-md { width: 2.5rem; height: 2.5rem; }
+.icon-container-lg { width: 3.5rem; height: 3.5rem; }
+.icon-container-xl { width: 4rem;   height: 4rem; }
+
+/* ---- Modern Badges ---- */
+.badge-modern {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.25rem 0.75rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    border-radius: 9999px;
+    gap: 0.375rem;
+}
+.badge-success { background: rgba(16, 185, 129, 0.1); color: #059669; }
+.badge-warning { background: rgba(245, 158, 11, 0.1); color: #d97706; }
+.badge-danger  { background: rgba(239, 68, 68, 0.1);  color: #dc2626; }
+.badge-info    { background: rgba(99, 102, 241, 0.1); color: #4f46e5; }
+.badge-orange  { background: rgba(255, 107, 44, 0.1); color: #FF6B2C; }
+
+/* ---- Progress Bar ---- */
+.progress-modern {
+    height: 0.5rem;
+    background: rgba(255, 107, 44, 0.1);
+    border-radius: 9999px;
+    overflow: hidden;
+}
+.progress-modern-bar {
+    height: 100%;
+    background: linear-gradient(90deg, #FF6B2C, #F59E0B);
+    border-radius: 9999px;
+    transition: width 0.5s ease-out;
+}
+
+/* ---- Hero Card (bandeaux dégradés) ---- */
+.hero-card {
+    position: relative;
+    overflow: hidden;
+    border-radius: 1rem;
+    padding: 2rem;
+    color: white;
+}
+.hero-card::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    right: -15%;
+    width: 250px;
+    height: 250px;
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.12) 0%, transparent 70%);
+    border-radius: 50%;
+}
+.hero-card::after {
+    content: '';
+    position: absolute;
+    bottom: -30%;
+    left: -10%;
+    width: 180px;
+    height: 180px;
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.08) 0%, transparent 70%);
+    border-radius: 50%;
+}
