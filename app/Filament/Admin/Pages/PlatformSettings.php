@@ -271,7 +271,17 @@ class PlatformSettings extends Page
                                             ->numeric()
                                             ->required()
                                             ->step(0.0001)
-                                            ->helperText('1 DZD = X EUR (affichage équivalent Euro)'),
+                                            ->live(onBlur: true)
+                                            ->helperText(function ($state) {
+                                                $rate = (float) $state;
+
+                                                if ($rate > 0) {
+                                                    return '1 DZD = ' . $rate . ' EUR, soit 1 EUR = '
+                                                        . number_format(1 / $rate, 0, ',', ' ') . ' DA.';
+                                                }
+
+                                                return '1 DZD = X EUR (affichage équivalent Euro)';
+                                            }),
                                         Forms\Components\TextInput::make('min_paypal_amount_usd')
                                             ->label('Montant minimum PayPal')
                                             ->numeric()

@@ -253,15 +253,32 @@ class VehicleResource extends Resource
                                 Forms\Components\TextInput::make('price_per_day')
                                     ->label('Votre prix / jour (DA)')
                                     ->numeric()
-                                    ->required()
                                     ->suffix('DA')
                                     ->live(onBlur: true)
-                                    ->helperText(new \Illuminate\Support\HtmlString('Prix affiché aux clients algériens — le plus important !<br><em class="text-xs text-slate-500">💡 Astuce : ajoutez 500 DA à votre tarif habituel pour couvrir la commission ResaDZ et maximiser vos revenus nets.</em>')),
+                                    ->rules([
+                                        fn (Forms\Get $get) => function (string $attribute, $value, \Closure $fail) use ($get) {
+                                            if ((float) $value <= 0 && (float) $get('price_per_day_eur') <= 0) {
+                                                $fail('Renseignez un prix, en dinars ou en euros.');
+                                            }
+                                        },
+                                    ])
+                                    ->helperText(new \Illuminate\Support\HtmlString('Laissez vide si vous préférez fixer votre tarif en euros : le prix en dinars sera calculé automatiquement.<br><em class="text-xs text-slate-500">💡 Astuce : ajoutez 500 DA à votre tarif habituel pour couvrir la commission ResaDZ et maximiser vos revenus nets.</em>')),
                                 Forms\Components\TextInput::make('price_per_day_eur')
                                     ->label('Votre prix / jour (EUR)')
                                     ->numeric()
                                     ->suffix('€')
-                                    ->helperText('Optionnel — pour la diaspora qui réserve depuis l\'étranger'),
+                                    ->live(onBlur: true)
+                                    ->helperText(function (Forms\Get $get) {
+                                        $eur = (float) $get('price_per_day_eur');
+                                        $dzd = \App\Support\VehiclePricing::eurToDzd($eur);
+
+                                        if ($dzd !== null && (float) $get('price_per_day') <= 0) {
+                                            return 'Soit environ ' . number_format($dzd, 0, ',', ' ')
+                                                . ' DA/jour, qui sera enregistré comme prix en dinars.';
+                                        }
+
+                                        return 'Pour la diaspora qui réserve depuis l\'étranger.';
+                                    }),
                             ]),
                         // Commission info box - always visible
                         Forms\Components\Placeholder::make('commission_info')
@@ -364,14 +381,20 @@ class VehicleResource extends Resource
                                         Forms\Components\TextInput::make('price_per_day')
                                             ->label('Prix / jour (DA)')
                                             ->numeric()
-                                            ->required()
                                             ->suffix('DA')
-                                            ->helperText('Prix réduit par jour'),
+                                            ->rules([
+                                                fn (Forms\Get $get) => function (string $attribute, $value, \Closure $fail) use ($get) {
+                                                    if ((float) $value <= 0 && (float) $get('price_per_day_eur') <= 0) {
+                                                        $fail('Renseignez un prix, en dinars ou en euros.');
+                                                    }
+                                                },
+                                            ])
+                                            ->helperText('Prix réduit par jour — ou laissez vide et renseignez l\'euro'),
                                         Forms\Components\TextInput::make('price_per_day_eur')
                                             ->label('Prix / jour (EUR)')
                                             ->numeric()
                                             ->suffix('€')
-                                            ->helperText('Optionnel'),
+                                            ->helperText('Le prix en dinars sera calculé si vous le laissez vide'),
                                     ]),
                             ])
                             ->defaultItems(0)

@@ -44,6 +44,10 @@ class EditVehicle extends EditRecord
             }
         }
 
+        // Le loueur peut ne saisir que l'euro : on en deduit le prix en
+        // dinars, qui reste necessaire au filtrage et au tri du catalogue.
+        $data = \App\Support\VehiclePricing::fillDzdFromEur($data);
+
         return $data;
     }
 
