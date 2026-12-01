@@ -7,20 +7,42 @@ use App\Models\Setting;
 /**
  * Conversion du prix journalier entre euro et dinar.
  *
- * Le reglage 'dzd_to_eur_rate' exprime "1 DZD = X EUR". Pour passer de l'euro
- * au dinar on divise donc par ce taux. Il est modifiable dans Reglages →
- * Tarification : aucune valeur n'est figee dans le code.
+ * Le reglage de reference est 'eur_to_dzd_rate' : combien de dinars vaut un
+ * euro (par exemple 274). C'est le sens dans lequel les tarifs se pensent.
+ *
+ * L'ancien reglage 'dzd_to_eur_rate' exprimait l'inverse (1 DZD = X EUR). Il
+ * sert encore de repli tant que le nouveau n'a pas ete enregistre, pour qu'un
+ * deploiement ne change aucun calcul avant que le reglage soit mis a jour.
  */
 class VehiclePricing
 {
+    /** Valeur de repli si aucun reglage n'est disponible : 1 EUR = 274 DA. */
+    public const DEFAUT_EUR_TO_DZD = 274.0;
+
+    /**
+     * Nombre de dinars pour un euro.
+     */
     public static function rate(): float
     {
-        return (float) Setting::get('dzd_to_eur_rate', 0.0068);
+        $rate = (float) Setting::get('eur_to_dzd_rate', 0);
+
+        if ($rate > 0) {
+            return $rate;
+        }
+
+        // Repli sur l'ancien reglage, exprime dans l'autre sens.
+        $legacy = (float) Setting::get('dzd_to_eur_rate', 0);
+
+        if ($legacy > 0) {
+            return 1 / $legacy;
+        }
+
+        return self::DEFAUT_EUR_TO_DZD;
     }
 
     /**
      * Convertit un montant en euros vers le dinar. Retourne null si la
-     * conversion n'est pas possible (montant ou taux absent).
+     * conversion n'est pas possible.
      */
     public static function eurToDzd(?float $eur): ?float
     {
@@ -30,7 +52,21 @@ class VehiclePricing
             return null;
         }
 
-        return round($eur / $rate);
+        return round($eur * $rate);
+    }
+
+    /**
+     * Convertit un montant en dinars vers l'euro.
+     */
+    public static function dzdToEur(?float $dzd): ?float
+    {
+        $rate = self::rate();
+
+        if (!$dzd || $dzd <= 0 || $rate <= 0) {
+            return null;
+        }
+
+        return round($dzd / $rate, 2);
     }
 
     /**

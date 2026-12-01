@@ -44,7 +44,7 @@ class PlatformSettings extends Page
             'commission_rate_delivery' => Setting::get('commission_rate_delivery', 10),
 
             'dzd_to_usd_rate' => Setting::get('dzd_to_usd_rate', 0.0074),
-            'dzd_to_eur_rate' => Setting::get('dzd_to_eur_rate', 0.0068),
+            'eur_to_dzd_rate' => \App\Support\VehiclePricing::rate(),
             'min_paypal_amount_usd' => Setting::get('min_paypal_amount_usd', 1),
 
             // Booking Settings
@@ -266,21 +266,22 @@ class PlatformSettings extends Page
                                             ->required()
                                             ->step(0.000001)
                                             ->helperText('1 DZD = X USD (pour PayPal)'),
-                                        Forms\Components\TextInput::make('dzd_to_eur_rate')
-                                            ->label('Taux DZD → EUR')
+                                        Forms\Components\TextInput::make('eur_to_dzd_rate')
+                                            ->label('Taux EUR → DZD')
                                             ->numeric()
                                             ->required()
-                                            ->step(0.000001)
+                                            ->step(0.01)
+                                            ->suffix('DA pour 1 €')
                                             ->live(onBlur: true)
                                             ->helperText(function ($state) {
                                                 $rate = (float) $state;
 
                                                 if ($rate > 0) {
-                                                    return '1 DZD = ' . $rate . ' EUR, soit 1 EUR = '
-                                                        . number_format(1 / $rate, 0, ',', ' ') . ' DA.';
+                                                    return 'Un véhicule à 50 € / jour sera enregistré à '
+                                                        . number_format(50 * $rate, 0, ',', ' ') . ' DA / jour.';
                                                 }
 
-                                                return '1 DZD = X EUR (affichage équivalent Euro)';
+                                                return 'Combien de dinars vaut un euro (ex : 274).';
                                             }),
                                         Forms\Components\TextInput::make('min_paypal_amount_usd')
                                             ->label('Montant minimum PayPal')
@@ -566,7 +567,13 @@ class PlatformSettings extends Page
         Setting::set('commission_rate_delivery', $data['commission_rate_delivery'], 'pricing', 'number');
 
         Setting::set('dzd_to_usd_rate', $data['dzd_to_usd_rate'], 'pricing', 'number');
-        Setting::set('dzd_to_eur_rate', $data['dzd_to_eur_rate'], 'pricing', 'number');
+        // On enregistre aussi l'ancienne cle, exprimee dans l'autre sens, pour
+        // qu'aucun code lisant encore dzd_to_eur_rate ne se retrouve incoherent.
+        $eurToDzd = (float) $data['eur_to_dzd_rate'];
+        Setting::set('eur_to_dzd_rate', $eurToDzd, 'pricing', 'number');
+        if ($eurToDzd > 0) {
+            Setting::set('dzd_to_eur_rate', round(1 / $eurToDzd, 8), 'pricing', 'number');
+        }
         Setting::set('min_paypal_amount_usd', $data['min_paypal_amount_usd'], 'pricing', 'number');
 
         // Booking Settings

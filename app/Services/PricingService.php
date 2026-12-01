@@ -44,7 +44,12 @@ class PricingService
      */
     private function getDzdToEurRate(): float
     {
-        return (float) Setting::get('dzd_to_eur_rate', 0.0068);
+        // Source unique : le taux est stocke en "combien de dinars pour un
+        // euro". On renvoie ici son inverse, qui est le sens attendu par
+        // convertToEur().
+        $eurToDzd = \App\Support\VehiclePricing::rate();
+
+        return $eurToDzd > 0 ? 1 / $eurToDzd : 0.0;
     }
 
     /**
