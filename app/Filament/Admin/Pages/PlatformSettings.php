@@ -264,13 +264,13 @@ class PlatformSettings extends Page
                                             ->label('Taux DZD → USD')
                                             ->numeric()
                                             ->required()
-                                            ->step(0.0001)
+                                            ->step(0.000001)
                                             ->helperText('1 DZD = X USD (pour PayPal)'),
                                         Forms\Components\TextInput::make('dzd_to_eur_rate')
                                             ->label('Taux DZD → EUR')
                                             ->numeric()
                                             ->required()
-                                            ->step(0.0001)
+                                            ->step(0.000001)
                                             ->live(onBlur: true)
                                             ->helperText(function ($state) {
                                                 $rate = (float) $state;
