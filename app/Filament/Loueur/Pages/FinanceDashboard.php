@@ -100,17 +100,34 @@ class FinanceDashboard extends Page
             ->sum('amount');
 
         // --- COMMISSION DUE ---
-        $commissionTransfers = TransferBooking::where('loueur_id', $loueur->id)
+        // On passe par les methodes du modele Loueur : ce sont les memes que
+        // celles du panel admin, donc les deux cotes affichent le meme montant.
+        $commissionBookings = $loueur->getUnpaidCommission();
+        $commissionTransfers = $loueur->getUnpaidTransferCommission();
+        $commissionDeliveries = $loueur->getUnpaidDeliveryCommission();
+
+        $totalCommissionDue = $loueur->getTotalUnpaidCommission();
+
+        // Detail ligne par ligne : le loueur doit pouvoir verifier son montant
+        // reservation par reservation.
+        $unpaidBookings = $loueur->bookings()
+            ->with('vehicle')
+            ->whereIn('status', ['confirmed', 'active', 'completed'])
+            ->where('commission_paid', false)
+            ->orderByDesc('created_at')
+            ->get();
+
+        $unpaidTransfers = $loueur->transferBookings()
             ->whereIn('status', ['confirmed', 'completed'])
             ->where('commission_paid', false)
-            ->sum('commission_amount');
+            ->orderByDesc('created_at')
+            ->get();
 
-        $commissionDeliveries = DeliveryBooking::where('loueur_id', $loueur->id)
+        $unpaidDeliveries = $loueur->deliveryBookings()
             ->whereIn('status', ['confirmed', 'picked_up', 'in_transit', 'delivered'])
             ->where('commission_paid', false)
-            ->sum('commission_amount');
-
-        $totalCommissionDue = $commissionTransfers + $commissionDeliveries;
+            ->orderByDesc('created_at')
+            ->get();
 
         // --- COURSES EN ATTENTE ---
         $pendingTransfersIncome = TransferBooking::where('loueur_id', $loueur->id)
@@ -191,9 +208,13 @@ class FinanceDashboard extends Page
             'monthTransfers' => $monthTransfers,
             'monthDeliveries' => $monthDeliveries,
             // Commission
+            'commissionBookings' => $commissionBookings,
             'commissionTransfers' => $commissionTransfers,
             'commissionDeliveries' => $commissionDeliveries,
             'totalCommissionDue' => $totalCommissionDue,
+            'unpaidBookings' => $unpaidBookings,
+            'unpaidTransfers' => $unpaidTransfers,
+            'unpaidDeliveries' => $unpaidDeliveries,
             // En attente
             'pendingIncome' => $pendingIncome,
             'pendingTransfersIncome' => $pendingTransfersIncome,
@@ -293,8 +314,44 @@ class FinanceDashboard extends Page
             $chartExpenses[] = (int) ($dailyExpenses[$date] ?? 0);
         }
 
+        // --- COMMISSION DUE ---
+        // Memes methodes que le panel admin : les deux cotes affichent le meme
+        // montant. Les locations de vehicules etaient absentes de ce calcul.
+        $commissionBookings = $loueur->getUnpaidCommission();
+        $commissionTransfers = $loueur->getUnpaidTransferCommission();
+        $commissionDeliveries = $loueur->getUnpaidDeliveryCommission();
+        $totalCommissionDue = $loueur->getTotalUnpaidCommission();
+
+        // Detail ligne par ligne, pour que le loueur puisse verifier son montant
+        // reservation par reservation.
+        $unpaidBookings = $loueur->bookings()
+            ->with('vehicle')
+            ->whereIn('status', ['confirmed', 'active', 'completed'])
+            ->where('commission_paid', false)
+            ->orderByDesc('created_at')
+            ->get();
+
+        $unpaidTransfers = $loueur->transferBookings()
+            ->whereIn('status', ['confirmed', 'completed'])
+            ->where('commission_paid', false)
+            ->orderByDesc('created_at')
+            ->get();
+
+        $unpaidDeliveries = $loueur->deliveryBookings()
+            ->whereIn('status', ['confirmed', 'picked_up', 'in_transit', 'delivered'])
+            ->where('commission_paid', false)
+            ->orderByDesc('created_at')
+            ->get();
+
         return [
             'isTaxi' => false,
+            'commissionBookings' => $commissionBookings,
+            'commissionTransfers' => $commissionTransfers,
+            'commissionDeliveries' => $commissionDeliveries,
+            'totalCommissionDue' => $totalCommissionDue,
+            'unpaidBookings' => $unpaidBookings,
+            'unpaidTransfers' => $unpaidTransfers,
+            'unpaidDeliveries' => $unpaidDeliveries,
             'todayIncome' => $todayIncome,
             'todayExpenses' => $todayExpenses,
             'todayNet' => $todayIncome - $todayExpenses,

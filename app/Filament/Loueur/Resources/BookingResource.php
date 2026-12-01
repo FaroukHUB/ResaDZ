@@ -290,6 +290,23 @@ class BookingResource extends Resource
                                             <strong>💰 Tarification</strong> — Le total est calculé : Prix de base + Surcharges + Livraison + Options - Remises. Le client voit ce total sur sa confirmation.
                                         </div>
                                     ')),
+                                Forms\Components\Placeholder::make('commission_preview')
+                                    ->label('')
+                                    ->visible(fn ($record) => $record && $record->commission_amount > 0)
+                                    ->content(fn ($record) => new \Illuminate\Support\HtmlString(
+                                        '<div style="padding:12px 16px;background:#FEF2F2;border:1px solid #FECACA;border-radius:10px;">'
+                                        . '<p style="margin:0;font-size:13px;font-weight:700;color:#991B1B;">Commission ResaDZ sur cette reservation</p>'
+                                        . '<p style="margin:4px 0 0;font-size:24px;font-weight:800;color:#DC2626;">'
+                                        . number_format((float) $record->commission_amount, 0, ',', ' ') . ' DA</p>'
+                                        . '<p style="margin:4px 0 0;font-size:12px;color:#B91C1C;">'
+                                        . ($record->commission_rate > 0
+                                            ? 'Soit ' . rtrim(rtrim(number_format((float) $record->commission_rate, 2, ',', ' '), '0'), ',') . ' % du total. '
+                                            : '')
+                                        . ($record->status === 'pending'
+                                            ? 'Ce montant sera du si vous acceptez cette demande.'
+                                            : 'Retrouvez le detail de vos commissions dans Finances.')
+                                        . '</p></div>'
+                                    )),
                                 Forms\Components\Grid::make(3)
                                     ->schema([
                                         Forms\Components\TextInput::make('base_price')
@@ -571,6 +588,15 @@ class BookingResource extends Resource
                     ->label('Total')
                     ->formatStateUsing(fn ($record) => $record->getFormattedTotal())
                     ->sortable(),
+                Tables\Columns\TextColumn::make('commission_amount')
+                    ->label('Commission ResaDZ')
+                    ->color('danger')
+                    ->sortable()
+                    ->formatStateUsing(fn ($state, Booking $record) => number_format((float) $state, 0, ',', ' ') . ' DA'
+                        . ($record->commission_rate > 0
+                            ? ' (' . rtrim(rtrim(number_format((float) $record->commission_rate, 2, ',', ' '), '0'), ',') . ' %)'
+                            : ''))
+                    ->tooltip('Montant que vous devrez a ResaDZ si vous acceptez cette reservation'),
                 Tables\Columns\BadgeColumn::make('status')
                     ->label('Statut')
                     ->colors([

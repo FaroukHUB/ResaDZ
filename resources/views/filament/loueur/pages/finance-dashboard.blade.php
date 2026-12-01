@@ -186,11 +186,21 @@
                             <x-heroicon-o-receipt-percent class="w-7 h-7 text-white" />
                         </div>
                         <div class="flex-1">
-                            <p class="text-sm text-red-800 dark:text-red-200 font-semibold">Commission due (10%)</p>
+                            <p class="text-sm text-red-800 dark:text-red-200 font-semibold">Commission due à ResaDZ</p>
                             <p class="text-3xl font-black text-red-600 dark:text-red-400">{{ number_format($totalCommissionDue ?? 0, 0, ',', ' ') }} DA</p>
-                            <div class="mt-2 flex gap-4 text-xs">
-                                <span class="badge-modern badge-info">Transferts: {{ number_format($commissionTransfers ?? 0, 0, ',', ' ') }} DA</span>
-                                <span class="badge-modern badge-warning">Livraisons: {{ number_format($commissionDeliveries ?? 0, 0, ',', ' ') }} DA</span>
+                            <div class="mt-2 flex flex-wrap gap-2 text-xs">
+                                @php
+                                    $badgeBase = 'display:inline-flex;align-items:center;font-size:0.75rem;font-weight:600;padding:0.25rem 0.75rem;border-radius:999px;';
+                                @endphp
+                                @if(($commissionBookings ?? 0) > 0)
+                                    <span style="{{ $badgeBase }}background:#FEF2F2;color:#DC2626;border:1px solid rgba(239,68,68,0.2);">Locations : {{ number_format($commissionBookings ?? 0, 0, ',', ' ') }} DA</span>
+                                @endif
+                                @if(($commissionTransfers ?? 0) > 0)
+                                    <span style="{{ $badgeBase }}background:#EFF6FF;color:#2563EB;border:1px solid rgba(59,130,246,0.2);">Transferts : {{ number_format($commissionTransfers ?? 0, 0, ',', ' ') }} DA</span>
+                                @endif
+                                @if(($commissionDeliveries ?? 0) > 0)
+                                    <span style="{{ $badgeBase }}background:#FFFBEB;color:#D97706;border:1px solid rgba(245,158,11,0.2);">Livraisons : {{ number_format($commissionDeliveries ?? 0, 0, ',', ' ') }} DA</span>
+                                @endif
                             </div>
                         </div>
                     </div>
@@ -216,6 +226,68 @@
                 </div>
                 @endif
             </div>
+
+            {{-- Detail de la commission due, ligne par ligne --}}
+            @if(($totalCommissionDue ?? 0) > 0)
+            <div style="background:#fff;border:1px solid #e5e7eb;border-radius:1rem;overflow:hidden;">
+                <div style="padding:16px 20px;border-bottom:1px solid #e5e7eb;background:#FEF2F2;">
+                    <p style="margin:0;font-weight:700;color:#991B1B;">Détail de la commission due</p>
+                    <p style="margin:4px 0 0;font-size:13px;color:#B91C1C;">Chaque ligne correspond à une réservation acceptée dont la commission n'a pas encore été réglée.</p>
+                </div>
+                <div style="overflow-x:auto;">
+                    <table style="width:100%;border-collapse:collapse;font-size:14px;">
+                        <thead>
+                            <tr style="background:#F9FAFB;text-align:left;">
+                                <th style="padding:10px 16px;font-weight:600;color:#6B7280;">Référence</th>
+                                <th style="padding:10px 16px;font-weight:600;color:#6B7280;">Prestation</th>
+                                <th style="padding:10px 16px;font-weight:600;color:#6B7280;">Dates</th>
+                                <th style="padding:10px 16px;font-weight:600;color:#6B7280;text-align:right;">Montant</th>
+                                <th style="padding:10px 16px;font-weight:600;color:#6B7280;text-align:right;">Taux</th>
+                                <th style="padding:10px 16px;font-weight:600;color:#6B7280;text-align:right;">Commission</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach(($unpaidBookings ?? []) as $b)
+                                <tr style="border-top:1px solid #F3F4F6;">
+                                    <td style="padding:10px 16px;font-weight:600;color:#111827;">{{ $b->reference }}</td>
+                                    <td style="padding:10px 16px;color:#374151;">{{ $b->vehicle->full_name ?? 'Véhicule' }}</td>
+                                    <td style="padding:10px 16px;color:#6B7280;">{{ $b->start_date?->format('d/m/Y') }} → {{ $b->end_date?->format('d/m/Y') }}</td>
+                                    <td style="padding:10px 16px;text-align:right;color:#374151;">{{ number_format($b->total_price, 0, ',', ' ') }} DA</td>
+                                    <td style="padding:10px 16px;text-align:right;color:#6B7280;">{{ rtrim(rtrim(number_format($b->commission_rate, 2, ',', ' '), '0'), ',') }} %</td>
+                                    <td style="padding:10px 16px;text-align:right;font-weight:700;color:#DC2626;">{{ number_format($b->commission_amount, 0, ',', ' ') }} DA</td>
+                                </tr>
+                            @endforeach
+                            @foreach(($unpaidTransfers ?? []) as $t)
+                                <tr style="border-top:1px solid #F3F4F6;">
+                                    <td style="padding:10px 16px;font-weight:600;color:#111827;">{{ $t->reference ?? ('#' . $t->id) }}</td>
+                                    <td style="padding:10px 16px;color:#374151;">Transfert {{ $t->departure }} → {{ $t->destination }}</td>
+                                    <td style="padding:10px 16px;color:#6B7280;">{{ $t->created_at?->format('d/m/Y') }}</td>
+                                    <td style="padding:10px 16px;text-align:right;color:#374151;">{{ number_format($t->price, 0, ',', ' ') }} DA</td>
+                                    <td style="padding:10px 16px;text-align:right;color:#6B7280;">{{ rtrim(rtrim(number_format($t->commission_rate ?? 0, 2, ',', ' '), '0'), ',') }} %</td>
+                                    <td style="padding:10px 16px;text-align:right;font-weight:700;color:#DC2626;">{{ number_format($t->commission_amount, 0, ',', ' ') }} DA</td>
+                                </tr>
+                            @endforeach
+                            @foreach(($unpaidDeliveries ?? []) as $d)
+                                <tr style="border-top:1px solid #F3F4F6;">
+                                    <td style="padding:10px 16px;font-weight:600;color:#111827;">{{ $d->reference ?? ('#' . $d->id) }}</td>
+                                    <td style="padding:10px 16px;color:#374151;">Livraison {{ $d->pickup_city ?? '' }} → {{ $d->delivery_city ?? '' }}</td>
+                                    <td style="padding:10px 16px;color:#6B7280;">{{ $d->created_at?->format('d/m/Y') }}</td>
+                                    <td style="padding:10px 16px;text-align:right;color:#374151;">{{ number_format($d->price, 0, ',', ' ') }} DA</td>
+                                    <td style="padding:10px 16px;text-align:right;color:#6B7280;">{{ rtrim(rtrim(number_format($d->commission_rate ?? 0, 2, ',', ' '), '0'), ',') }} %</td>
+                                    <td style="padding:10px 16px;text-align:right;font-weight:700;color:#DC2626;">{{ number_format($d->commission_amount, 0, ',', ' ') }} DA</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                        <tfoot>
+                            <tr style="border-top:2px solid #E5E7EB;background:#F9FAFB;">
+                                <td colspan="5" style="padding:12px 16px;font-weight:700;color:#111827;text-align:right;">Total dû</td>
+                                <td style="padding:12px 16px;text-align:right;font-weight:800;color:#DC2626;font-size:16px;">{{ number_format($totalCommissionDue ?? 0, 0, ',', ' ') }} DA</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+            @endif
 
             {{-- Courses Counter --}}
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -417,6 +489,82 @@
                     </div>
                 </div>
             </div>
+
+            {{-- Commission due a ResaDZ --}}
+            @if(($totalCommissionDue ?? 0) > 0)
+            <div style="background:#fff;border:1px solid #FECACA;border-left:4px solid #DC2626;border-radius:1rem;overflow:hidden;">
+                <div style="padding:18px 20px;background:#FEF2F2;">
+                    <p style="margin:0;font-size:13px;font-weight:700;color:#991B1B;">Commission due a ResaDZ</p>
+                    <p style="margin:4px 0 0;font-size:30px;font-weight:800;color:#DC2626;">{{ number_format($totalCommissionDue ?? 0, 0, ',', ' ') }} DA</p>
+                    <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:8px;">
+                        @php
+                            $bb = 'display:inline-flex;align-items:center;font-size:12px;font-weight:600;padding:4px 12px;border-radius:999px;';
+                        @endphp
+                        @if(($commissionBookings ?? 0) > 0)
+                            <span style="{{ $bb }}background:#FEE2E2;color:#B91C1C;">Locations : {{ number_format($commissionBookings, 0, ',', ' ') }} DA</span>
+                        @endif
+                        @if(($commissionTransfers ?? 0) > 0)
+                            <span style="{{ $bb }}background:#DBEAFE;color:#1D4ED8;">Transferts : {{ number_format($commissionTransfers, 0, ',', ' ') }} DA</span>
+                        @endif
+                        @if(($commissionDeliveries ?? 0) > 0)
+                            <span style="{{ $bb }}background:#FEF3C7;color:#B45309;">Livraisons : {{ number_format($commissionDeliveries, 0, ',', ' ') }} DA</span>
+                        @endif
+                    </div>
+                </div>
+                <div style="overflow-x:auto;">
+                    <table style="width:100%;border-collapse:collapse;font-size:14px;">
+                        <thead>
+                            <tr style="background:#F9FAFB;text-align:left;">
+                                <th style="padding:10px 16px;font-weight:600;color:#6B7280;">Reference</th>
+                                <th style="padding:10px 16px;font-weight:600;color:#6B7280;">Vehicule</th>
+                                <th style="padding:10px 16px;font-weight:600;color:#6B7280;">Dates</th>
+                                <th style="padding:10px 16px;font-weight:600;color:#6B7280;text-align:right;">Montant</th>
+                                <th style="padding:10px 16px;font-weight:600;color:#6B7280;text-align:right;">Taux</th>
+                                <th style="padding:10px 16px;font-weight:600;color:#6B7280;text-align:right;">Commission</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach(($unpaidBookings ?? []) as $b)
+                                <tr style="border-top:1px solid #F3F4F6;">
+                                    <td style="padding:10px 16px;font-weight:600;color:#111827;">{{ $b->reference }}</td>
+                                    <td style="padding:10px 16px;color:#374151;">{{ $b->vehicle->full_name ?? 'Vehicule' }}</td>
+                                    <td style="padding:10px 16px;color:#6B7280;">{{ $b->start_date?->format('d/m/Y') }} &rarr; {{ $b->end_date?->format('d/m/Y') }}</td>
+                                    <td style="padding:10px 16px;text-align:right;color:#374151;">{{ number_format($b->total_price, 0, ',', ' ') }} DA</td>
+                                    <td style="padding:10px 16px;text-align:right;color:#6B7280;">{{ rtrim(rtrim(number_format((float) $b->commission_rate, 2, ',', ' '), '0'), ',') }} %</td>
+                                    <td style="padding:10px 16px;text-align:right;font-weight:700;color:#DC2626;">{{ number_format($b->commission_amount, 0, ',', ' ') }} DA</td>
+                                </tr>
+                            @endforeach
+                            @foreach(($unpaidTransfers ?? []) as $t)
+                                <tr style="border-top:1px solid #F3F4F6;">
+                                    <td style="padding:10px 16px;font-weight:600;color:#111827;">{{ $t->reference ?? ('#' . $t->id) }}</td>
+                                    <td style="padding:10px 16px;color:#374151;">Transfert {{ $t->departure }} &rarr; {{ $t->destination }}</td>
+                                    <td style="padding:10px 16px;color:#6B7280;">{{ $t->created_at?->format('d/m/Y') }}</td>
+                                    <td style="padding:10px 16px;text-align:right;color:#374151;">{{ number_format($t->price, 0, ',', ' ') }} DA</td>
+                                    <td style="padding:10px 16px;text-align:right;color:#6B7280;">{{ rtrim(rtrim(number_format((float) ($t->commission_rate ?? 0), 2, ',', ' '), '0'), ',') }} %</td>
+                                    <td style="padding:10px 16px;text-align:right;font-weight:700;color:#DC2626;">{{ number_format($t->commission_amount, 0, ',', ' ') }} DA</td>
+                                </tr>
+                            @endforeach
+                            @foreach(($unpaidDeliveries ?? []) as $d)
+                                <tr style="border-top:1px solid #F3F4F6;">
+                                    <td style="padding:10px 16px;font-weight:600;color:#111827;">{{ $d->reference ?? ('#' . $d->id) }}</td>
+                                    <td style="padding:10px 16px;color:#374151;">Livraison {{ $d->pickup_city ?? '' }} &rarr; {{ $d->delivery_city ?? '' }}</td>
+                                    <td style="padding:10px 16px;color:#6B7280;">{{ $d->created_at?->format('d/m/Y') }}</td>
+                                    <td style="padding:10px 16px;text-align:right;color:#374151;">{{ number_format($d->price, 0, ',', ' ') }} DA</td>
+                                    <td style="padding:10px 16px;text-align:right;color:#6B7280;">{{ rtrim(rtrim(number_format((float) ($d->commission_rate ?? 0), 2, ',', ' '), '0'), ',') }} %</td>
+                                    <td style="padding:10px 16px;text-align:right;font-weight:700;color:#DC2626;">{{ number_format($d->commission_amount, 0, ',', ' ') }} DA</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                        <tfoot>
+                            <tr style="border-top:2px solid #E5E7EB;background:#F9FAFB;">
+                                <td colspan="5" style="padding:12px 16px;font-weight:700;color:#111827;text-align:right;">Total du</td>
+                                <td style="padding:12px 16px;text-align:right;font-weight:800;color:#DC2626;font-size:16px;">{{ number_format($totalCommissionDue ?? 0, 0, ',', ' ') }} DA</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+            @endif
 
             {{-- Period Stats --}}
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6">

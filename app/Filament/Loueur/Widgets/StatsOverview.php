@@ -215,6 +215,11 @@ class StatsOverview extends BaseWidget
             ->count('vehicle_id');
         $occupancyRate = $totalVehicles > 0 ? round(($occupiedVehicles / $totalVehicles) * 100) : 0;
 
+        // Commission due : memes methodes que le panel admin, pour que les deux
+        // cotes affichent toujours le meme montant.
+        $commissionDue = $loueur->getTotalUnpaidCommission();
+        $commissionCount = $loueur->getTotalUnpaidCount();
+
         return [
             Stat::make('Vehicules actifs', $activeVehicles)
                 ->description($occupancyRate . '% en location')
@@ -232,6 +237,10 @@ class StatsOverview extends BaseWidget
                 ->description(number_format($monthlyIncome, 0, ',', ' ') . ' DA revenus - ' . number_format($monthlyExpenses, 0, ',', ' ') . ' DA depenses')
                 ->descriptionIcon('heroicon-m-banknotes')
                 ->color($netProfit >= 0 ? 'success' : 'danger'),
+            Stat::make('Commission due a ResaDZ', number_format($commissionDue, 0, ',', ' ') . ' DA')
+                ->description($commissionCount . ' reservation(s) a regler — detail dans Finances')
+                ->descriptionIcon('heroicon-m-receipt-percent')
+                ->color($commissionDue > 0 ? 'danger' : 'success'),
         ];
     }
 }
