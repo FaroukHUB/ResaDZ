@@ -158,7 +158,7 @@
                                     @error('client_license_back') <p class="text-red-500 text-sm mt-1">{{ $message }}</p> @enderror
                                 </div>
                             </div>
-                            <p class="text-xs text-gray-400 mt-2">Formats : JPG, PNG ou PDF — 5 Mo max par fichier.</p>
+                            <p class="text-xs text-gray-400 mt-2">Photo (JPG, PNG) ou PDF, 15 Mo max par fichier.</p>
                         </div>
                     </div>
 
@@ -412,6 +412,7 @@ fbq('track','InitiateCheckout',{content_name:'{{ addslashes($vehicle->full_name)
 @endsection
 
 @section('scripts')
+<script src="{{ asset('js/photos-documents.js') }}?v={{ @filemtime(public_path('js/photos-documents.js')) }}" defer></script>
 <script src="/js/resadz-range-calendar.js"></script>
 <script>
     const vehicleId = {{ $vehicle->id }};

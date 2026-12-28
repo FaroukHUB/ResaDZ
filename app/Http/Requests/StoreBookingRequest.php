@@ -50,9 +50,9 @@ class StoreBookingRequest extends FormRequest
             'currency' => 'nullable|in:DZD,EUR',
             'advance_payment_method' => 'nullable|in:cash,cib,dahabia,baridimob,paypal,bank_transfer',
             'internal_notes' => 'nullable|string|max:1000',
-            'client_id_document' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:5120',
-            'client_license_front' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:5120',
-            'client_license_back' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:5120',
+            'client_id_document' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:15360',
+            'client_license_front' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:15360',
+            'client_license_back' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:15360',
         ];
     }
 
@@ -85,6 +85,9 @@ class StoreBookingRequest extends FormRequest
             'return_zone_id.exists' => 'La zone de retour sélectionnée n\'existe pas.',
             'currency.in' => 'La devise doit être DZD ou EUR.',
             'advance_payment_method.in' => 'La méthode de paiement sélectionnée n\'est pas valide.',
+            'client_id_document.max' => 'Votre pièce d\'identité dépasse 15 Mo. Envoyez une photo plus légère, ou réservez sans ce document : vous pourrez l\'ajouter ensuite.',
+            'client_license_front.max' => 'La photo du permis (recto) dépasse 15 Mo. Envoyez une photo plus légère, ou réservez sans ce document : vous pourrez l\'ajouter ensuite.',
+            'client_license_back.max' => 'La photo du permis (verso) dépasse 15 Mo. Envoyez une photo plus légère, ou réservez sans ce document : vous pourrez l\'ajouter ensuite.',
             'internal_notes.max' => 'Les notes ne peuvent pas dépasser 1000 caractères.',
         ];
     }

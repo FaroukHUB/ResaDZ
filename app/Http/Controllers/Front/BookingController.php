@@ -511,9 +511,9 @@ class BookingController extends Controller
         $booking = Booking::where('confirmation_token', $token)->firstOrFail();
 
         $request->validate([
-            'client_id_document' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:5120',
-            'client_license_front' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:5120',
-            'client_license_back' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:5120',
+            'client_id_document' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:15360',
+            'client_license_front' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:15360',
+            'client_license_back' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:15360',
         ]);
 
         $updates = [];

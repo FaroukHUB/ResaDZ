@@ -345,3 +345,7 @@
     </div>
 
 @endsection
+
+@section('scripts')
+<script src="{{ asset('js/photos-documents.js') }}?v={{ @filemtime(public_path('js/photos-documents.js')) }}" defer></script>
+@endsection
