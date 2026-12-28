@@ -45,7 +45,7 @@ return new class extends Migration
             $table->timestamp('read_at')->nullable();
             $table->timestamps();
 
-            $table->index(['client_support_conversation_id', 'created_at']);
+            $table->index(['client_support_conversation_id', 'created_at'], 'csm_conversation_created_index');
         });
     }
 

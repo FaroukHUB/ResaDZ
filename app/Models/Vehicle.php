@@ -120,9 +120,26 @@ class Vehicle extends Model
         'max_rental_days' => 'integer',
     ];
 
+    public function hasLockedBookings(): bool
+    {
+        return Booking::where('vehicle_id', $this->id)
+            ->where('commission_amount', '>', 0)
+            ->whereNotIn('status', ['pending', 'expired'])
+            ->exists();
+    }
+
     protected static function boot()
     {
         parent::boot();
+
+        // Supprimer un vehicule efface ses reservations en base : le loueur ne
+        // peut pas le faire tant qu'elles portent une commission.
+        static::deleting(function ($vehicle) {
+            if (Booking::actingAsProvider() && $vehicle->hasLockedBookings()) {
+                return false;
+            }
+        });
+
 
         static::creating(function ($vehicle) {
             if (empty($vehicle->slug)) {

@@ -4,17 +4,13 @@ namespace App\Notifications;
 
 use App\Models\Invoice;
 use App\Models\Setting;
-use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
+use App\Support\CommissionPayment;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 class InvoiceSentNotification extends Notification
 {
-
-    public function __construct(
-        public Invoice $invoice
-    ) {}
+    public function __construct(public Invoice $invoice, public bool $reminder = false) {}
 
     public function via(object $notifiable): array
     {
@@ -23,25 +19,27 @@ class InvoiceSentNotification extends Notification
 
     public function toMail(object $notifiable): MailMessage
     {
-        return (new MailMessage)
-            ->subject('Facture ' . $this->invoice->invoice_number . ' - ' . Setting::get('company_name', 'ResaDZ'))
-            ->greeting('Bonjour ' . ($this->invoice->billing_name ?? '') . ',')
-            ->line('Veuillez trouver ci-joint votre facture:')
-            ->line('**Facture N°:** ' . $this->invoice->invoice_number)
-            ->line('**Date d\'émission:** ' . $this->invoice->issue_date->format('d/m/Y'))
-            ->line('**Date d\'échéance:** ' . $this->invoice->due_date->format('d/m/Y'))
-            ->line('**Montant total:** ' . number_format($this->invoice->total, 2, ',', ' ') . ' DA')
-            ->action('Voir ma facture', url('/loueur/invoices/' . $this->invoice->id))
-            ->line('Merci de votre confiance.')
-            ->salutation('L\'équipe ' . Setting::get('company_name', 'ResaDZ'));
-    }
+        $invoice = $this->invoice;
+        $company = Setting::get('company_name', 'ResaDZ');
+        $total = number_format((float) $invoice->total, 0, ',', ' ') . ' DA';
+        $eur = number_format($invoice->totalEur(), 2, ',', ' ') . ' €';
 
-    public function toArray(object $notifiable): array
-    {
-        return [
-            'invoice_id' => $this->invoice->id,
-            'invoice_number' => $this->invoice->invoice_number,
-            'total' => $this->invoice->total,
-        ];
+        $mail = (new MailMessage)
+            ->subject(($this->reminder ? 'Rappel : facture ' : 'Facture ') . "{$invoice->invoice_number} - {$company}")
+            ->greeting('Salam ' . ($invoice->billing_name ?? '') . ',')
+            ->line($this->reminder
+                ? "Votre facture {$invoice->invoice_number} devait être réglée le {$invoice->due_date->format('d/m/Y')}. Si vous venez de payer, ignorez ce message."
+                : "Votre facture {$invoice->invoice_number} est disponible, à régler avant le {$invoice->due_date->format('d/m/Y')}.")
+            ->line("**Montant : {$total}** (soit {$eur})");
+
+        foreach (CommissionPayment::methods() as $method) {
+            $mail->line("**{$method['label']}** - {$method['detail']}");
+        }
+
+        return $mail
+            ->line("Indiquez le numéro {$invoice->invoice_number} avec votre paiement.")
+            // /loueur/invoices/{id} n'existe pas : le lien menait a une page 404
+            ->action('Voir ma facture', $invoice->loueur?->isTaxi() ? route('admin.invoices.pdf', $invoice) : url('/loueur/invoices'))
+            ->salutation("L'équipe {$company}");
     }
 }

@@ -303,11 +303,6 @@ class TransferBookingResource extends Resource
                     ->icon('heroicon-o-pencil-square')
                     ->color('gray'),
             ])
-            ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
-                ]),
-            ])
             ->defaultSort('created_at', 'desc');
     }
 

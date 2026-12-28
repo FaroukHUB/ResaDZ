@@ -37,6 +37,8 @@ class Invoice extends Model
         'footer_text',
         'pdf_path',
         'sent_at',
+        'reminder_count',
+        'last_reminder_at',
     ];
 
     protected $casts = [
@@ -44,6 +46,7 @@ class Invoice extends Model
         'due_date' => 'date',
         'paid_date' => 'date',
         'sent_at' => 'datetime',
+        'last_reminder_at' => 'datetime',
         'subtotal' => 'decimal:2',
         'tax_rate' => 'decimal:2',
         'tax_amount' => 'decimal:2',
@@ -65,6 +68,13 @@ class Invoice extends Model
         static::creating(function ($invoice) {
             if (empty($invoice->invoice_number)) {
                 $invoice->invoice_number = self::generateInvoiceNumber();
+            }
+        });
+
+        // Le statut de la facture commande celui des commissions qu'elle contient
+        static::updated(function ($invoice) {
+            if ($invoice->wasChanged('status')) {
+                $invoice->syncCommissions();
             }
         });
     }
@@ -99,9 +109,42 @@ class Invoice extends Model
         return $this->hasMany(InvoiceItem::class);
     }
 
+    public const COMMISSION_MODELS = [Booking::class, TransferBooking::class, DeliveryBooking::class];
+
+    public function syncCommissions(): void
+    {
+        foreach (self::COMMISSION_MODELS as $model) {
+            $query = $model::where('invoice_id', $this->id);
+
+            match ($this->status) {
+                self::STATUS_PAID => $query->update(['commission_paid' => true, 'commission_paid_at' => $this->paid_date ?? now()]),
+                // Annulee : les commissions redeviennent facturables
+                self::STATUS_CANCELLED => $query->update(['invoice_id' => null, 'commission_paid' => false, 'commission_paid_at' => null]),
+                default => $query->update(['commission_paid' => false, 'commission_paid_at' => null]),
+            };
+        }
+    }
+
+    public function scopeOpen($query)
+    {
+        return $query->whereIn('status', [self::STATUS_SENT, self::STATUS_OVERDUE]);
+    }
+
+    /** Factures de commission (et non de boost ou manuelles). */
+    public function scopeForCommission($query)
+    {
+        return $query->whereHas('items', fn ($q) => $q->where('type', 'like', 'commission%'));
+    }
+
+    public function totalEur(): float
+    {
+        return round((float) $this->total / \App\Support\VehiclePricing::rate(), 2);
+    }
+
     public function calculateTotals(): void
     {
-        $subtotal = $this->items->sum('total');
+        // Requete directe : la relation en memoire peut dater d'avant l'ajout d'une ligne
+        $subtotal = (float) $this->items()->sum('total');
         $taxAmount = ($subtotal - $this->discount_amount) * ($this->tax_rate / 100);
         $total = $subtotal - $this->discount_amount + $taxAmount;
 
@@ -172,7 +215,8 @@ class Invoice extends Model
 
     public function isOverdue(): bool
     {
-        return $this->status === self::STATUS_SENT && $this->due_date < now();
+        return $this->status === self::STATUS_OVERDUE
+            || ($this->status === self::STATUS_SENT && $this->due_date->lt(today()));
     }
 
     public function getPdfUrl(): ?string
@@ -198,6 +242,8 @@ class Invoice extends Model
     {
         return [
             'cash' => 'Espèces',
+            'ccp' => 'CCP',
+            'bank_transfer_eur' => 'Virement en euros',
             'bank_transfer' => 'Virement bancaire',
             'cib' => 'Carte CIB',
             'dahabia' => 'Dahabia',

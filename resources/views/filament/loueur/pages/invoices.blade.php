@@ -190,7 +190,7 @@
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem 1.5rem;">
                         <div class="flex items-start gap-2" style="font-size: 0.875rem; color: #64748B; line-height: 1.5;">
                             <span style="color: #6366F1; font-weight: 700; flex-shrink: 0;">Commission</span>
-                            <span>: 10% prélevés sur chaque réservation complétée</span>
+                            <span>: 8 % jusqu'à 10 jours, 6 % au-delà, uniquement sur les locations effectuées</span>
                         </div>
                         <div class="flex items-start gap-2" style="font-size: 0.875rem; color: #64748B; line-height: 1.5;">
                             <span style="color: #6366F1; font-weight: 700; flex-shrink: 0;">Boosts</span>
@@ -220,25 +220,14 @@
                 <h3 style="font-size: 1.125rem; font-weight: 700; color: #1E293B;">Modalités de paiement</h3>
             </div>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div style="background: white; border-radius: 14px; padding: 1.25rem; border: 1px solid rgba(99,102,241,0.1);">
-                    <div class="flex items-center gap-2 mb-2">
-                        <svg class="w-5 h-5" style="color: #6366F1;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/>
-                        </svg>
-                        <p style="font-weight: 700; color: #1E293B; font-size: 0.9375rem;">Virement bancaire</p>
+                @forelse(\App\Support\CommissionPayment::methods() as $m)
+                    <div style="padding: 1.25rem; border: 1px solid #E2E8F0; border-radius: 1rem;">
+                        <p style="font-weight: 700; color: #1E293B; font-size: 0.9375rem;">{{ $m['label'] }}</p>
+                        <p style="color: #475569; font-size: 0.875rem; margin-top: 0.25rem; word-break: break-word;">{{ $m['detail'] }}</p>
                     </div>
-                    <p style="font-size: 0.875rem; color: #64748B; line-height: 1.5;">Contactez-nous pour les coordonnées bancaires</p>
-                </div>
-                <div style="background: white; border-radius: 14px; padding: 1.25rem; border: 1px solid rgba(99,102,241,0.1);">
-                    <div class="flex items-center gap-2 mb-2">
-                        <svg class="w-5 h-5" style="color: #6366F1;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
-                        </svg>
-                        <p style="font-weight: 700; color: #1E293B; font-size: 0.9375rem;">Paiement en espèces</p>
-                    </div>
-                    <p style="font-size: 0.875rem; color: #64748B; line-height: 1.5;">Rendez-vous dans nos locaux</p>
-                </div>
+                @empty
+                    <p style="color: #64748B; font-size: 0.875rem;">Contactez ResaDZ pour connaître les moyens de paiement.</p>
+                @endforelse
             </div>
             <div style="margin-top: 1.25rem; background: white; border-radius: 12px; padding: 0.875rem 1.25rem; border: 1px solid rgba(99,102,241,0.1); display: flex; align-items: center; gap: 0.75rem;">
                 <svg class="w-5 h-5" style="color: #6366F1; flex-shrink: 0;" fill="none" stroke="currentColor" viewBox="0 0 24 24">

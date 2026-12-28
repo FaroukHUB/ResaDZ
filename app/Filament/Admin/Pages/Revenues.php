@@ -43,18 +43,16 @@ class Revenues extends Page implements HasForms, HasTable
         $currentMonth = now()->format('Y-m');
 
         // Stats globales - Locations (loueurs)
-        $totalCommissionDueLoueurs = Booking::whereIn('status', ['confirmed', 'active', 'completed'])
-            ->where('commission_paid', false)
-            ->sum('commission_amount');
+        $totalCommissionDueLoueurs = Booking::commissionDue()
+            ->sum('commission_amount_dzd');
 
         $totalCommissionPaidLoueurs = Booking::where('commission_paid', true)
             ->whereMonth('commission_paid_at', now()->month)
             ->whereYear('commission_paid_at', now()->year)
-            ->sum('commission_amount');
+            ->sum('commission_amount_dzd');
 
         // Stats globales - Transferts (chauffeurs)
-        $totalCommissionDueTransfers = TransferBooking::whereIn('status', ['confirmed', 'completed'])
-            ->where('commission_paid', false)
+        $totalCommissionDueTransfers = TransferBooking::commissionDue()
             ->sum('commission_amount');
 
         $totalCommissionPaidTransfers = TransferBooking::where('commission_paid', true)
@@ -63,8 +61,7 @@ class Revenues extends Page implements HasForms, HasTable
             ->sum('commission_amount');
 
         // Stats globales - Livraisons (chauffeurs)
-        $totalCommissionDueDeliveries = DeliveryBooking::whereIn('status', ['confirmed', 'picked_up', 'in_transit', 'delivered'])
-            ->where('commission_paid', false)
+        $totalCommissionDueDeliveries = DeliveryBooking::commissionDue()
             ->sum('commission_amount');
 
         $totalCommissionPaidDeliveries = DeliveryBooking::where('commission_paid', true)
@@ -119,29 +116,17 @@ class Revenues extends Page implements HasForms, HasTable
         return $table
             ->query(Loueur::query()->withCount([
                 'bookings as total_bookings',
-                'bookings as unpaid_bookings_count' => fn ($q) => $q
-                    ->whereIn('status', ['confirmed', 'active', 'completed'])
-                    ->where('commission_paid', false),
-                'transferBookings as unpaid_transfers_count' => fn ($q) => $q
-                    ->whereIn('status', ['confirmed', 'completed'])
-                    ->where('commission_paid', false),
-                'deliveryBookings as unpaid_deliveries_count' => fn ($q) => $q
-                    ->whereIn('status', ['confirmed', 'picked_up', 'in_transit', 'delivered'])
-                    ->where('commission_paid', false),
+                'bookings as unpaid_bookings_count' => fn ($q) => $q->commissionDue(),
+                'transferBookings as unpaid_transfers_count' => fn ($q) => $q->commissionDue(),
+                'deliveryBookings as unpaid_deliveries_count' => fn ($q) => $q->commissionDue(),
             ])->withSum([
-                'bookings as unpaid_commission_locations' => fn ($q) => $q
-                    ->whereIn('status', ['confirmed', 'active', 'completed'])
-                    ->where('commission_paid', false),
+                'bookings as unpaid_commission_locations' => fn ($q) => $q->commissionDue(),
+            ], 'commission_amount_dzd')
+            ->withSum([
+                'transferBookings as unpaid_commission_transfers' => fn ($q) => $q->commissionDue(),
             ], 'commission_amount')
             ->withSum([
-                'transferBookings as unpaid_commission_transfers' => fn ($q) => $q
-                    ->whereIn('status', ['confirmed', 'completed'])
-                    ->where('commission_paid', false),
-            ], 'commission_amount')
-            ->withSum([
-                'deliveryBookings as unpaid_commission_deliveries' => fn ($q) => $q
-                    ->whereIn('status', ['confirmed', 'picked_up', 'in_transit', 'delivered'])
-                    ->where('commission_paid', false),
+                'deliveryBookings as unpaid_commission_deliveries' => fn ($q) => $q->commissionDue(),
             ], 'commission_amount'))
             ->columns([
                 TextColumn::make('company_name')
@@ -236,18 +221,9 @@ class Revenues extends Page implements HasForms, HasTable
                 Filter::make('has_unpaid')
                     ->label('Commission impayée')
                     ->query(fn (Builder $query) => $query->where(function ($q) {
-                        $q->whereHas('bookings', fn ($bq) => $bq
-                            ->whereIn('status', ['confirmed', 'active', 'completed'])
-                            ->where('commission_paid', false)
-                        )
-                        ->orWhereHas('transferBookings', fn ($tq) => $tq
-                            ->whereIn('status', ['confirmed', 'completed'])
-                            ->where('commission_paid', false)
-                        )
-                        ->orWhereHas('deliveryBookings', fn ($dq) => $dq
-                            ->whereIn('status', ['confirmed', 'picked_up', 'in_transit', 'delivered'])
-                            ->where('commission_paid', false)
-                        );
+                        $q->whereHas('bookings', fn ($bq) => $bq->commissionDue())
+                        ->orWhereHas('transferBookings', fn ($tq) => $tq->commissionDue())
+                        ->orWhereHas('deliveryBookings', fn ($dq) => $dq->commissionDue());
                     })),
             ])
             ->actions([
@@ -268,48 +244,24 @@ class Revenues extends Page implements HasForms, HasTable
                         }),
 
                     Action::make('mark_paid')
-                        ->label('Marquer tout payé')
+                        ->label('Encaisser les factures')
                         ->icon('heroicon-o-check')
                         ->color('success')
-                        ->requiresConfirmation()
-                        ->modalHeading('Marquer les commissions comme payées')
-                        ->modalDescription(fn ($record) => "Marquer TOUTES les commissions impayées (locations, transferts, livraisons) de {$record->company_name} comme payées ?")
-                        ->action(function ($record) {
-                            // Marquer les bookings (locations)
-                            $record->bookings()
-                                ->whereIn('status', ['confirmed', 'active', 'completed'])
-                                ->where('commission_paid', false)
-                                ->update([
-                                    'commission_paid' => true,
-                                    'commission_paid_at' => now(),
-                                ]);
+                        ->modalHeading('Enregistrer le paiement')
+                        ->modalDescription(function ($record) {
+                            $open = $record->invoices()->forCommission()->open();
 
-                            // Marquer les transferts
-                            $record->transferBookings()
-                                ->whereIn('status', ['confirmed', 'completed'])
-                                ->where('commission_paid', false)
-                                ->update([
-                                    'commission_paid' => true,
-                                    'commission_paid_at' => now(),
-                                ]);
-
-                            // Marquer les livraisons
-                            $record->deliveryBookings()
-                                ->whereIn('status', ['confirmed', 'picked_up', 'in_transit', 'delivered'])
-                                ->where('commission_paid', false)
-                                ->update([
-                                    'commission_paid' => true,
-                                    'commission_paid_at' => now(),
-                                ]);
-
-                            $record->update(['commission_paid_until' => now()]);
-                            Notification::make()->success()->title('Toutes les commissions marquées payées')->send();
+                            return "{$record->company_name} : " . (clone $open)->count() . ' facture(s) à encaisser, total '
+                                . number_format((float) $open->sum('total'), 0, ',', ' ') . ' DA.';
                         })
-                        ->visible(fn ($record) =>
-                            ($record->unpaid_commission_locations ?? 0) > 0 ||
-                            ($record->unpaid_commission_transfers ?? 0) > 0 ||
-                            ($record->unpaid_commission_deliveries ?? 0) > 0
-                        ),
+                        ->form(\App\Filament\Admin\Resources\InvoiceResource::paymentForm())
+                        ->action(function ($record, array $data) {
+                            $record->invoices()->forCommission()->open()->get()
+                                ->each->markAsPaid($data['payment_method'], $data['payment_reference'] ?? null);
+                            $record->update(['commission_paid_until' => now()]);
+                            Notification::make()->success()->title('Paiement enregistré')->send();
+                        })
+                        ->visible(fn ($record) => $record->invoices()->forCommission()->open()->exists()),
 
                     Action::make('view_bookings')
                         ->label('Voir réservations')

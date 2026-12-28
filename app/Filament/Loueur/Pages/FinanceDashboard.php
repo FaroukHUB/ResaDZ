@@ -112,20 +112,17 @@ class FinanceDashboard extends Page
         // reservation par reservation.
         $unpaidBookings = $loueur->bookings()
             ->with('vehicle')
-            ->whereIn('status', ['confirmed', 'active', 'completed'])
-            ->where('commission_paid', false)
+            ->commissionDue()
             ->orderByDesc('created_at')
             ->get();
 
         $unpaidTransfers = $loueur->transferBookings()
-            ->whereIn('status', ['confirmed', 'completed'])
-            ->where('commission_paid', false)
+            ->commissionDue()
             ->orderByDesc('created_at')
             ->get();
 
         $unpaidDeliveries = $loueur->deliveryBookings()
-            ->whereIn('status', ['confirmed', 'picked_up', 'in_transit', 'delivered'])
-            ->where('commission_paid', false)
+            ->commissionDue()
             ->orderByDesc('created_at')
             ->get();
 
@@ -326,20 +323,17 @@ class FinanceDashboard extends Page
         // reservation par reservation.
         $unpaidBookings = $loueur->bookings()
             ->with('vehicle')
-            ->whereIn('status', ['confirmed', 'active', 'completed'])
-            ->where('commission_paid', false)
+            ->commissionDue()
             ->orderByDesc('created_at')
             ->get();
 
         $unpaidTransfers = $loueur->transferBookings()
-            ->whereIn('status', ['confirmed', 'completed'])
-            ->where('commission_paid', false)
+            ->commissionDue()
             ->orderByDesc('created_at')
             ->get();
 
         $unpaidDeliveries = $loueur->deliveryBookings()
-            ->whereIn('status', ['confirmed', 'picked_up', 'in_transit', 'delivered'])
-            ->where('commission_paid', false)
+            ->commissionDue()
             ->orderByDesc('created_at')
             ->get();
 

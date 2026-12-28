@@ -87,13 +87,11 @@ class FinanceDashboard extends Page
 
         // --- COMMISSION DUE ---
         $commissionTransfers = TransferBooking::where('loueur_id', $loueur->id)
-            ->whereIn('status', ['confirmed', 'completed'])
-            ->where('commission_paid', false)
+            ->commissionDue()
             ->sum('commission_amount');
 
         $commissionDeliveries = DeliveryBooking::where('loueur_id', $loueur->id)
-            ->whereIn('status', ['confirmed', 'picked_up', 'in_transit', 'delivered'])
-            ->where('commission_paid', false)
+            ->commissionDue()
             ->sum('commission_amount');
 
         $totalCommissionDue = $commissionTransfers + $commissionDeliveries;

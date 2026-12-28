@@ -15,6 +15,7 @@ class EditBooking extends EditRecord
         return [
             Actions\ViewAction::make(),
             Actions\DeleteAction::make()
+                ->visible(fn () => ! $this->record->commissionLocked())
                 ->label('Supprimer'),
         ];
     }

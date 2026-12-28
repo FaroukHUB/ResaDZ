@@ -55,6 +55,7 @@ class EditVehicle extends EditRecord
     {
         return [
             Actions\DeleteAction::make()
+                ->visible(fn () => ! $this->record->hasLockedBookings())
                 ->label('Supprimer'),
         ];
     }

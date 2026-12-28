@@ -620,15 +620,14 @@ class Loueur extends Model
     public function getUnpaidCommission(?string $month = null): float
     {
         $query = $this->bookings()
-            ->whereIn('status', ['confirmed', 'active', 'completed'])
-            ->where('commission_paid', false);
+            ->commissionDue();
 
         if ($month) {
             $query->whereMonth('created_at', substr($month, 5, 2))
                   ->whereYear('created_at', substr($month, 0, 4));
         }
 
-        return $query->sum('commission_amount');
+        return $query->sum('commission_amount_dzd');
     }
 
     /**
@@ -637,8 +636,7 @@ class Loueur extends Model
     public function getUnpaidBookingsCount(?string $month = null): int
     {
         $query = $this->bookings()
-            ->whereIn('status', ['confirmed', 'active', 'completed'])
-            ->where('commission_paid', false);
+            ->commissionDue();
 
         if ($month) {
             $query->whereMonth('created_at', substr($month, 5, 2))
@@ -655,8 +653,7 @@ class Loueur extends Model
     public function getUnpaidTransferCommission(?string $month = null): float
     {
         $query = $this->transferBookings()
-            ->whereIn('status', ['confirmed', 'completed'])
-            ->where('commission_paid', false);
+            ->commissionDue();
 
         if ($month) {
             $query->whereMonth('created_at', substr($month, 5, 2))
@@ -672,8 +669,7 @@ class Loueur extends Model
     public function getUnpaidTransferCount(?string $month = null): int
     {
         $query = $this->transferBookings()
-            ->whereIn('status', ['confirmed', 'completed'])
-            ->where('commission_paid', false);
+            ->commissionDue();
 
         if ($month) {
             $query->whereMonth('created_at', substr($month, 5, 2))
@@ -690,8 +686,7 @@ class Loueur extends Model
     public function getUnpaidDeliveryCommission(?string $month = null): float
     {
         $query = $this->deliveryBookings()
-            ->whereIn('status', ['confirmed', 'picked_up', 'in_transit', 'delivered'])
-            ->where('commission_paid', false);
+            ->commissionDue();
 
         if ($month) {
             $query->whereMonth('created_at', substr($month, 5, 2))
@@ -707,8 +702,7 @@ class Loueur extends Model
     public function getUnpaidDeliveryCount(?string $month = null): int
     {
         $query = $this->deliveryBookings()
-            ->whereIn('status', ['confirmed', 'picked_up', 'in_transit', 'delivered'])
-            ->where('commission_paid', false);
+            ->commissionDue();
 
         if ($month) {
             $query->whereMonth('created_at', substr($month, 5, 2))
@@ -738,7 +732,43 @@ class Loueur extends Model
             + $this->getUnpaidDeliveryCount($month);
     }
 
+    /** Lien WhatsApp avec message pre-rempli, ou null sans numero. */
+    public function whatsappUrl(string $message): ?string
+    {
+        $digits = preg_replace('/\\D/', '', (string) ($this->whatsapp ?: $this->phone));
+
+        if ($digits === '') {
+            return null;
+        }
+        if (str_starts_with($digits, '00')) {
+            $digits = substr($digits, 2);
+        } elseif (str_starts_with($digits, '0')) {
+            $digits = '213' . substr($digits, 1);
+        }
+
+        return 'https://wa.me/' . $digits . '?text=' . rawurlencode($message);
+    }
+
+    /** Message de relance avec le montant du et les moyens de paiement. */
+    public function commissionReminderText(): string
+    {
+        $amount = number_format($this->getTotalUnpaidCommission(), 0, ',', ' ');
+        $methods = \App\Support\CommissionPayment::asText();
+
+        return "Salam {$this->company_name},\n\nVotre commission ResaDZ à régler est de {$amount} DA pour vos prestations effectuées.\n"
+            . ($methods !== '' ? "\nVous pouvez payer par :\n{$methods}\n" : '')
+            . "\nLe détail est dans votre espace : " . url('/loueur') . "\n\nMerci,\nL'équipe ResaDZ";
+    }
+
     // Scopes
+    public function scopeOwingCommission($query)
+    {
+        return $query->where(fn ($q) => $q
+            ->whereHas('bookings', fn ($b) => $b->commissionDue())
+            ->orWhereHas('transferBookings', fn ($b) => $b->commissionDue())
+            ->orWhereHas('deliveryBookings', fn ($b) => $b->commissionDue()));
+    }
+
     public function scopeActive($query)
     {
         return $query->where('is_active', true)->where('is_suspended', false);

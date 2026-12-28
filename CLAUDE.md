@@ -37,6 +37,13 @@ Laravel 11 + Filament (admin + loueur panels). Hébergé sur O2Switch.
 - Transferts/livraisons : 10% fixe
 - Configurable via Settings (commission_rate_1_to_10_days, commission_rate_11_plus_days)
 
+### Circuit d'encaissement (décembre 2026)
+- Une commission est due seulement si le loueur a validé la réservation ET si la location a eu lieu (`Booking::scopeCommissionCertain`)
+- Doute, désaccord ou historique : « Locations à vérifier » sur l'accueil admin, jamais facturé automatiquement
+- `invoices:generate-weekly` (lundi 6h) facture tout ce qui est certain et pas encore facturé ; `invoices:follow-up` relance ; `bookings:verify-rentals` interroge client et loueur
+- Montants en dinars : `commission_amount_dzd`. Toujours passer par les scopes de `HasCommission`
+- Tests : `php artisan test --filter=CommissionCircuit`
+
 ## Chatbot (Résabot)
 - **API** : Groq (gratuit, sans CB) — modèle llama-3.3-70b-versatile
 - **Clé** : GROQ_API_KEY dans .env sur O2Switch

@@ -317,6 +317,16 @@
         </table>
     </div>
 
+    @if(!$invoice->isPaid() && count($payMethods = \App\Support\CommissionPayment::methods()))
+    <div class="notes">
+        <h3>Comment payer</h3>
+        <p>Soit {{ number_format($invoice->totalEur(), 2, ',', ' ') }} € en cas de paiement en euros. Indiquez le numéro {{ $invoice->invoice_number }}.</p>
+        @foreach($payMethods as $m)
+            <p><strong>{{ $m['label'] }}</strong> - {{ $m['detail'] }}</p>
+        @endforeach
+    </div>
+    @endif
+
     @if($invoice->notes)
     <div class="notes">
         <h3>Notes</h3>

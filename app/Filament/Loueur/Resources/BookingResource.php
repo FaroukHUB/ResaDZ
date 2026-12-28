@@ -727,11 +727,30 @@ class BookingResource extends Resource
                             ->success()
                             ->send();
                     }),
+                Tables\Actions\Action::make('rentalNotDone')
+                    ->label('N\'a pas eu lieu')
+                    ->icon('heroicon-o-x-circle')
+                    ->color('danger')
+                    ->visible(fn (Booking $record) => in_array($record->status, ['confirmed', 'active']) && $record->start_date?->isPast())
+                    ->modalHeading('La location n\'a pas eu lieu')
+                    ->modalDescription('ResaDZ vérifiera auprès du client avant d\'annuler la commission.')
+                    ->form([
+                        Forms\Components\Textarea::make('reason')->label('Que s\'est-il passé ?')->required()->maxLength(500),
+                    ])
+                    ->action(function (Booking $record, array $data) {
+                        $record->update([
+                            'status' => 'cancelled',
+                            'cancelled_at' => now(),
+                            'cancelled_by' => 'loueur',
+                            'cancellation_reason' => $data['reason'],
+                        ]);
+                        Notification::make()->title('C\'est noté')->success()->send();
+                    }),
                 Tables\Actions\Action::make('completeBooking')
                     ->label('Terminer')
                     ->icon('heroicon-o-flag')
                     ->color('gray')
-                    ->visible(fn (Booking $record) => in_array($record->status, ['confirmed', 'active']))
+                    ->visible(fn (Booking $record) => in_array($record->status, ['confirmed', 'active']) && $record->start_date?->isPast())
                     ->requiresConfirmation()
                     ->modalHeading('Terminer la location')
                     ->modalDescription('Marquer cette location comme terminée ? Un email sera envoyé au client pour lui demander de laisser un avis.')
@@ -878,11 +897,6 @@ class BookingResource extends Resource
                     ->color('success')
                     ->visible(fn (Booking $record) => !empty($record->client_whatsapp)
                         && $record->contactsVisibleToProvider()),
-            ])
-            ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
-                ]),
             ]);
     }
 

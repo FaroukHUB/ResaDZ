@@ -109,7 +109,7 @@ class StripePaymentController extends Controller
                     'booking_reference' => $booking->reference,
                     'payment_type' => $isAdvance ? 'advance' : 'full',
                 ],
-                'success_url' => route('stripe.payment.success', ['reference' => $booking->reference]) . '?type=' . ($isAdvance ? 'advance' : 'full'),
+                'success_url' => route('stripe.payment.success', ['reference' => $booking->reference]) . '?type=' . ($isAdvance ? 'advance' : 'full') . '&session_id={CHECKOUT_SESSION_ID}',
                 'cancel_url' => route('booking.confirmation', $booking->reference),
                 'customer_email' => $booking->client_email,
             ];
@@ -130,7 +130,15 @@ class StripePaymentController extends Controller
     public function success(Request $request, string $reference)
     {
         $booking = Booking::where('reference', $reference)->firstOrFail();
-        $type = $request->get('type', 'advance');
+
+        // Cette adresse est publique : seul Stripe peut attester du paiement.
+        $session = $this->paidSession($request->string('session_id')->toString(), $reference);
+        if (! $session) {
+            return redirect()->route('booking.confirmation', $booking->reference)
+                ->with('error', 'Le paiement n\'a pas pu être vérifié. Si vous avez été débité, contactez-nous.');
+        }
+
+        $type = $session->metadata->payment_type ?? 'advance';
         $booking->load(['vehicle', 'loueur']);
 
         $companyName = Setting::get('company_name', 'ResaDZ');
@@ -203,6 +211,26 @@ class StripePaymentController extends Controller
             ->with('success', $message);
     }
 
+    private function paidSession(string $sessionId, string $reference): ?object
+    {
+        if ($sessionId === '' || ! class_exists(\Stripe\Stripe::class)) {
+            return null;
+        }
+
+        try {
+            \Stripe\Stripe::setApiKey(config('services.stripe.secret'));
+            $session = \Stripe\Checkout\Session::retrieve($sessionId);
+        } catch (\Throwable $e) {
+            Log::warning('Stripe session check failed: ' . $e->getMessage());
+
+            return null;
+        }
+
+        return $session->payment_status === 'paid' && ($session->metadata->booking_reference ?? null) === $reference
+            ? $session
+            : null;
+    }
+
     /**
      * Stripe webhook handler.
      */
@@ -213,12 +241,12 @@ class StripePaymentController extends Controller
         $sigHeader = $request->header('Stripe-Signature');
 
         try {
-            if ($webhookSecret) {
-                $event = \Stripe\Webhook::constructEvent($payload, $sigHeader, $webhookSecret);
-            } else {
-                $event = json_decode($payload);
+            // Sans secret, n'importe qui pourrait simuler un paiement
+            if (! $webhookSecret) {
+                throw new \RuntimeException('STRIPE_WEBHOOK_SECRET manquant');
             }
-        } catch (\Exception $e) {
+            $event = \Stripe\Webhook::constructEvent($payload, $sigHeader, $webhookSecret);
+        } catch (\Throwable $e) {
             Log::warning('Stripe webhook signature verification failed: ' . $e->getMessage());
             return response('Invalid signature', 400);
         }

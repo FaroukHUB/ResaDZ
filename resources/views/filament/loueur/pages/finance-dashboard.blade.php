@@ -40,7 +40,7 @@
                                         </li>
                                         <li class="flex items-start gap-2">
                                             <span class="w-2 h-2 bg-amber-500 rounded-full mt-1.5"></span>
-                                            <span><strong>Commission</strong> : 10% a reverser a ResaDZ sur les courses confirmees</span>
+                                            <span><strong>Commission</strong> : 10% a reverser a ResaDZ sur les courses effectuees</span>
                                         </li>
                                     </ul>
                                 </div>
@@ -254,7 +254,7 @@
                                     <td style="padding:10px 16px;color:#6B7280;">{{ $b->start_date?->format('d/m/Y') }} → {{ $b->end_date?->format('d/m/Y') }}</td>
                                     <td style="padding:10px 16px;text-align:right;color:#374151;">{{ number_format($b->total_price, 0, ',', ' ') }} DA</td>
                                     <td style="padding:10px 16px;text-align:right;color:#6B7280;">{{ rtrim(rtrim(number_format($b->commission_rate, 2, ',', ' '), '0'), ',') }} %</td>
-                                    <td style="padding:10px 16px;text-align:right;font-weight:700;color:#DC2626;">{{ number_format($b->commission_amount, 0, ',', ' ') }} DA</td>
+                                    <td style="padding:10px 16px;text-align:right;font-weight:700;color:#DC2626;">{{ number_format($b->commission_amount_dzd, 0, ',', ' ') }} DA</td>
                                 </tr>
                             @endforeach
                             @foreach(($unpaidTransfers ?? []) as $t)
@@ -531,7 +531,7 @@
                                     <td style="padding:10px 16px;color:#6B7280;">{{ $b->start_date?->format('d/m/Y') }} &rarr; {{ $b->end_date?->format('d/m/Y') }}</td>
                                     <td style="padding:10px 16px;text-align:right;color:#374151;">{{ number_format($b->total_price, 0, ',', ' ') }} DA</td>
                                     <td style="padding:10px 16px;text-align:right;color:#6B7280;">{{ rtrim(rtrim(number_format((float) $b->commission_rate, 2, ',', ' '), '0'), ',') }} %</td>
-                                    <td style="padding:10px 16px;text-align:right;font-weight:700;color:#DC2626;">{{ number_format($b->commission_amount, 0, ',', ' ') }} DA</td>
+                                    <td style="padding:10px 16px;text-align:right;font-weight:700;color:#DC2626;">{{ number_format($b->commission_amount_dzd, 0, ',', ' ') }} DA</td>
                                 </tr>
                             @endforeach
                             @foreach(($unpaidTransfers ?? []) as $t)

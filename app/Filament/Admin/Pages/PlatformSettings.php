@@ -43,6 +43,11 @@ class PlatformSettings extends Page
             'commission_rate_transfer' => Setting::get('commission_rate_transfer', 10),
             'commission_rate_delivery' => Setting::get('commission_rate_delivery', 10),
 
+            'pay_holder' => Setting::get('pay_holder', ''),
+            'pay_baridimob_rip' => Setting::get('pay_baridimob_rip', ''),
+            'pay_ccp' => Setting::get('pay_ccp', ''),
+            'pay_eur_iban' => Setting::get('pay_eur_iban', ''),
+            'pay_cash' => Setting::get('pay_cash', ''),
             'dzd_to_usd_rate' => Setting::get('dzd_to_usd_rate', 0.0074),
             'eur_to_dzd_rate' => \App\Support\VehiclePricing::rate(),
             'min_paypal_amount_usd' => Setting::get('min_paypal_amount_usd', 1),
@@ -255,6 +260,17 @@ class PlatformSettings extends Page
                                             ->minValue(0)
                                             ->maxValue(100)
                                             ->helperText('Commission sur les livraisons de colis'),
+                                    ])
+                                    ->columns(2),
+
+                                Forms\Components\Section::make('Encaissement des commissions')
+                                    ->description('Ces informations apparaissent sur les factures et les relances. Un champ vide n\'est pas affiché.')
+                                    ->schema([
+                                        Forms\Components\TextInput::make('pay_holder')->label('Titulaire des comptes')->maxLength(120),
+                                        Forms\Components\TextInput::make('pay_baridimob_rip')->label('RIP BaridiMob')->maxLength(40),
+                                        Forms\Components\TextInput::make('pay_ccp')->label('Compte CCP et clé')->maxLength(40),
+                                        Forms\Components\TextInput::make('pay_eur_iban')->label('IBAN (virement en euros)')->maxLength(60),
+                                        Forms\Components\TextInput::make('pay_cash')->label('Espèces : où et comment')->maxLength(200)->columnSpanFull(),
                                     ])
                                     ->columns(2),
 
@@ -565,6 +581,10 @@ class PlatformSettings extends Page
         // Commission & Pricing - Chauffeurs/Taxis (taux fixe 10%)
         Setting::set('commission_rate_transfer', $data['commission_rate_transfer'], 'pricing', 'number');
         Setting::set('commission_rate_delivery', $data['commission_rate_delivery'], 'pricing', 'number');
+
+        foreach (['pay_holder', 'pay_baridimob_rip', 'pay_ccp', 'pay_eur_iban', 'pay_cash'] as $key) {
+            Setting::set($key, trim((string) ($data[$key] ?? '')), 'pricing', 'text');
+        }
 
         Setting::set('dzd_to_usd_rate', $data['dzd_to_usd_rate'], 'pricing', 'number');
         // On enregistre aussi l'ancienne cle, exprimee dans l'autre sens, pour

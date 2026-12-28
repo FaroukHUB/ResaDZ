@@ -48,6 +48,9 @@ class AdminPanelProvider extends PanelProvider
                 \Filament\Pages\Dashboard::class,
             ])
             ->widgets([
+                \App\Filament\Admin\Widgets\CommissionOverviewWidget::class,
+                \App\Filament\Admin\Widgets\DebtorsWidget::class,
+                \App\Filament\Admin\Widgets\RentalsToCheckWidget::class,
                 StatsOverviewWidget::class,
                 QuickLinksWidget::class,
             ])

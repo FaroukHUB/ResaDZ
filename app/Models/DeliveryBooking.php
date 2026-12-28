@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Traits\HasCommission;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -9,6 +11,8 @@ use Illuminate\Support\Str;
 
 class DeliveryBooking extends Model
 {
+    use HasCommission;
+
     /**
      * Commission fixe pour les chauffeurs (taxis) : 10%
      * Prélevée uniquement au chauffeur, le client ne paie rien en plus.
@@ -31,6 +35,7 @@ class DeliveryBooking extends Model
         'commission_amount',
         'commission_paid',
         'commission_paid_at',
+        'invoice_id',
         'client_name',
         'client_phone',
         'client_email',
@@ -79,6 +84,11 @@ class DeliveryBooking extends Model
         });
 
         static::updating(function ($delivery) {
+            // Une course terminee ne peut plus etre "de-terminee" par le chauffeur
+            if (self::actingAsProvider() && $delivery->getOriginal('status') === 'delivered') {
+                $delivery->status = 'delivered';
+            }
+
             // Recalculer la commission si le prix change
             if ($delivery->isDirty('price')) {
                 $delivery->calculateCommission();
@@ -99,6 +109,19 @@ class DeliveryBooking extends Model
         $rate = Setting::get('commission_rate_delivery', self::COMMISSION_RATE);
         $this->commission_rate = $rate;
         $this->commission_amount = round(($this->price ?? 0) * $rate / 100, 2);
+    }
+
+    public function scopeCommissionCertain(Builder $query): Builder
+    {
+        return $query->where('commission_amount', '>', 0)->where('status', 'delivered');
+    }
+
+    public function scopeCommissionBillable(Builder $query): Builder
+    {
+        return $query->commissionCertain()
+            ->whereNull('invoice_id')
+            ->where('commission_paid', false)
+            ->whereDate('pickup_date', '<=', now());
     }
 
     /**

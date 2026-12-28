@@ -320,11 +320,6 @@ class TransferBookingResource extends Resource
 
                 Tables\Actions\EditAction::make(),
             ])
-            ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
-                ]),
-            ])
             ->defaultSort('transfer_date', 'desc');
     }
 

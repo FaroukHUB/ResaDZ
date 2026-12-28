@@ -260,9 +260,9 @@ class InvoiceResource extends Resource
                     ->label('Marquer payée')
                     ->icon('heroicon-o-check-circle')
                     ->color('success')
-                    ->requiresConfirmation()
                     ->visible(fn ($record) => in_array($record->status, ['sent', 'overdue']))
-                    ->action(fn ($record) => $record->markAsPaid()),
+                    ->form(self::paymentForm())
+                    ->action(fn ($record, array $data) => $record->markAsPaid($data['payment_method'], $data['payment_reference'] ?? null)),
 
                 Tables\Actions\Action::make('download')
                     ->label('PDF')
@@ -273,6 +273,15 @@ class InvoiceResource extends Resource
             ->bulkActions([
                 Tables\Actions\DeleteBulkAction::make(),
             ]);
+    }
+
+    public static function paymentForm(): array
+    {
+        return [
+            Forms\Components\Select::make('payment_method')->label('Payé par')
+                ->options(Invoice::getPaymentMethods())->required(),
+            Forms\Components\TextInput::make('payment_reference')->label('Référence (facultatif)')->maxLength(255),
+        ];
     }
 
     public static function getRelations(): array

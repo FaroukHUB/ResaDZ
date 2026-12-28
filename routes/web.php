@@ -62,6 +62,8 @@ Route::get('/reservation/{reference}', [BookingController::class, 'confirmation'
 
 // Confirmation client (lien unique envoyé par email)
 Route::get('/ma-reservation/{token}', [BookingController::class, 'clientConfirmation'])->name('booking.client-confirmation');
+Route::get('/ma-reservation/{token}/verification', [\App\Http\Controllers\Front\RentalCheckController::class, 'show'])->name('booking.verify');
+Route::post('/ma-reservation/{token}/verification', [\App\Http\Controllers\Front\RentalCheckController::class, 'store'])->middleware('throttle:10,1')->name('booking.verify.store');
 Route::post('/ma-reservation/{token}/documents', [BookingController::class, 'uploadDocuments'])->name('booking.upload-documents');
 
 // Espace client (dashboard + messagerie)

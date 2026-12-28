@@ -127,7 +127,7 @@ class BookingResource extends Resource
                             ->options([
                                 'pending' => 'En attente',
                                 'confirmed' => 'Confirmée',
-                                'in_progress' => 'En cours',
+                                'active' => 'En cours',
                                 'completed' => 'Terminée',
                                 'cancelled' => 'Annulée',
                             ])
@@ -197,7 +197,7 @@ class BookingResource extends Resource
                     ->color(fn (string $state): string => match ($state) {
                         'pending' => 'warning',
                         'confirmed' => 'success',
-                        'in_progress' => 'info',
+                        'active' => 'info',
                         'completed' => 'gray',
                         'cancelled' => 'danger',
                         default => 'gray',
@@ -205,7 +205,7 @@ class BookingResource extends Resource
                     ->formatStateUsing(fn (string $state): string => match ($state) {
                         'pending' => 'En attente',
                         'confirmed' => 'Confirmée',
-                        'in_progress' => 'En cours',
+                        'active' => 'En cours',
                         'completed' => 'Terminée',
                         'cancelled' => 'Annulée',
                         default => $state,
@@ -229,7 +229,7 @@ class BookingResource extends Resource
                     ->options([
                         'pending' => 'En attente',
                         'confirmed' => 'Confirmée',
-                        'in_progress' => 'En cours',
+                        'active' => 'En cours',
                         'completed' => 'Terminée',
                         'cancelled' => 'Annulée',
                     ]),

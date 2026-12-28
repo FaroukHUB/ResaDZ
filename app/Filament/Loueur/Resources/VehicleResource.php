@@ -875,7 +875,14 @@ class VehicleResource extends Resource
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
+                    Tables\Actions\DeleteBulkAction::make()
+                        ->action(function ($records) {
+                            [$locked, $free] = $records->partition(fn ($v) => $v->hasLockedBookings());
+                            $free->each->delete();
+                            $n = \Filament\Notifications\Notification::make()->title($free->count() . ' véhicule(s) supprimé(s)');
+                            $locked->isEmpty() ? $n->success() : $n->warning()->body($locked->count() . ' conservé(s) car ils ont des réservations acceptées. Désactivez-les plutôt.');
+                            $n->send();
+                        }),
                 ]),
             ]);
     }

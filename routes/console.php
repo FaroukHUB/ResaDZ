@@ -14,6 +14,12 @@ Schedule::command('invoices:generate-weekly')
     ->description('Generate weekly commission invoices for loueurs and chauffeurs')
     ->emailOutputOnFailure(config('mail.admin_email'));
 
+// Demande au client et au loueur si la location a bien eu lieu
+Schedule::command('bookings:verify-rentals')->dailyAt('11:00');
+
+// Factures en retard et relances
+Schedule::command('invoices:follow-up')->dailyAt('09:30');
+
 // Expire overdue bookings (advance payment deadline passed) - runs every 5 minutes
 Schedule::command('bookings:expire-overdue')
     ->everyFiveMinutes()

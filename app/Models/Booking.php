@@ -2,6 +2,9 @@
 
 namespace App\Models;
 
+use App\Support\VehiclePricing;
+use App\Traits\HasCommission;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -10,7 +13,7 @@ use Illuminate\Support\Str;
 
 class Booking extends Model
 {
-    use HasFactory;
+    use HasFactory, HasCommission;
 
     protected $fillable = [
         'reference',
@@ -49,6 +52,14 @@ class Booking extends Model
         'client_service_fee',
         'commission_paid',
         'commission_paid_at',
+        'commission_amount_dzd',
+        'invoice_id',
+        'took_place',
+        'took_place_by',
+        'took_place_at',
+        'client_took_place',
+        'client_answered_at',
+        'verification_sent_at',
         'currency',
         'selected_options',
         'deposit_amount',
@@ -123,6 +134,11 @@ class Booking extends Model
         'commission_amount' => 'decimal:2',
         'commission_rate' => 'decimal:2',
         'commission_paid' => 'boolean',
+        'commission_amount_dzd' => 'decimal:2',
+        'took_place_at' => 'datetime',
+        'client_took_place' => 'boolean',
+        'client_answered_at' => 'datetime',
+        'verification_sent_at' => 'datetime',
         'commission_paid_at' => 'date',
         'deposit_amount' => 'decimal:2',
         'deposit_amount_eur' => 'decimal:2',
@@ -147,7 +163,19 @@ class Booking extends Model
 
         });
 
+        static::saving(function ($booking) {
+            // Commission figee en dinars. Changer la devise apres coup ne la modifie pas.
+            if (! $booking->exists || $booking->isDirty('commission_amount')) {
+                $amount = (float) $booking->commission_amount;
+                $booking->commission_amount_dzd = $booking->currency === 'EUR'
+                    ? round($amount * VehiclePricing::rate(), 2)
+                    : $amount;
+            }
+        });
+
         static::updating(function ($booking) {
+            $booking->recordProviderDeclaration();
+
             // Créer une transaction d'entrée automatique quand le statut passe à "completed"
             if ($booking->isDirty('status') && $booking->status === 'completed') {
                 $booking->createIncomeTransaction();
@@ -181,6 +209,104 @@ class Booking extends Model
             'transaction_date' => now(),
             'status' => 'completed',
         ]);
+    }
+
+    /**
+     * Garde la trace de ce que le loueur declare en changeant le statut.
+     */
+    protected function recordProviderDeclaration(): void
+    {
+        if (! $this->isDirty('status') || ! self::actingAsProvider()) {
+            return;
+        }
+
+        $before = $this->getOriginal('status');
+
+        if ($before === 'pending' && in_array($this->status, ['confirmed', 'active', 'completed'], true)) {
+            $this->confirmed_by_loueur_at ??= now();
+        }
+
+        if ($this->status === 'completed') {
+            $this->confirmed_by_loueur_at ??= now();
+            $this->fill(['took_place' => 'yes', 'took_place_by' => 'loueur', 'took_place_at' => now()]);
+        }
+
+        // Annuler une location deja commencee ne fait pas disparaitre la
+        // commission : elle passe dans les locations a verifier par l'admin.
+        $started = $this->getOriginal('start_date')?->isPast();
+        if ($started && $this->commissionLocked() && in_array($this->status, ['pending', 'cancelled', 'expired'], true)) {
+            $this->fill(['took_place' => 'no', 'took_place_by' => 'loueur', 'took_place_at' => now()]);
+        }
+    }
+
+    /** L'admin tranche : sa decision prime sur celles du loueur et du client. */
+    public function adminVerify(bool $tookPlace): void
+    {
+        $data = ['took_place' => $tookPlace ? 'yes' : 'no', 'took_place_by' => 'admin', 'took_place_at' => now()];
+
+        if ($tookPlace) {
+            $data['confirmed_by_loueur_at'] = $this->confirmed_by_loueur_at ?? now();
+            $data['status'] = 'completed';
+        }
+
+        $this->update($data);
+    }
+
+    public static function commissionColumn(): string
+    {
+        return 'commission_amount_dzd';
+    }
+
+    public function scopeCommissionCertain(Builder $query): Builder
+    {
+        return $query->where('commission_amount', '>', 0)
+            ->whereNotNull('confirmed_by_loueur_at')
+            ->where('took_place', 'yes')
+            ->where(fn ($q) => $q->where('took_place_by', 'admin')
+                ->orWhereNull('client_took_place')
+                ->orWhere('client_took_place', true));
+    }
+
+    public function scopeCommissionBillable(Builder $query): Builder
+    {
+        return $query->commissionCertain()
+            ->whereNull('invoice_id')
+            ->where('commission_paid', false)
+            // 3 jours laisses au client pour signaler un probleme
+            ->where(fn ($q) => $q->where('took_place_by', 'admin')
+                ->orWhere('client_took_place', true)
+                ->orWhere('took_place_at', '<=', now()->subDays(3)));
+    }
+
+    /** Locations passees dont on ne sait pas encore si elles ont eu lieu. */
+    public function scopeCommissionToCheck(Builder $query): Builder
+    {
+        return $query->where('commission_amount', '>', 0)
+            ->where('commission_paid', false)
+            ->whereNull('invoice_id')
+            ->where(fn ($q) => $q->where('end_date', '<', now())->orWhereNotNull('took_place'))
+            ->where(fn ($q) => $q->whereIn('status', ['confirmed', 'active', 'returning', 'completed', 'dispute'])
+                ->orWhereNotNull('took_place'))
+            ->where(fn ($q) => $q
+                ->whereNull('took_place')
+                // validation du loueur absente
+                ->orWhere(fn ($y) => $y->where('took_place', 'yes')->whereNull('confirmed_by_loueur_at'))
+                // loueur oui, client non
+                ->orWhere(fn ($y) => $y->where('took_place', 'yes')->where('took_place_by', 'loueur')->where('client_took_place', false))
+                // loueur non, sauf si le client dit non aussi
+                ->orWhere(fn ($n) => $n->where('took_place', 'no')->where('took_place_by', 'loueur')
+                    ->where(fn ($c) => $c->whereNull('client_took_place')->orWhere('client_took_place', true))));
+    }
+
+    /** Locations acceptees, pas encore terminees. */
+    public function scopeCommissionUpcoming(Builder $query): Builder
+    {
+        return $query->where('commission_amount', '>', 0)
+            ->where('commission_paid', false)
+            ->whereNull('invoice_id')
+            ->whereNull('took_place')
+            ->whereIn('status', ['confirmed', 'active', 'returning'])
+            ->where('end_date', '>=', now());
     }
 
     /**
