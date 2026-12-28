@@ -1,7 +1,7 @@
 @extends('front.layouts.app')
 
-@section('title', 'Comment \u00e7a marche - ' . \App\Models\Setting::get('company_name', 'ResaDZ'))
-@section('meta_description', 'D\u00e9couvrez comment fonctionne ResaDZ : service gratuit pour les locataires, visibilit\u00e9 et gestion simplifi\u00e9e pour les loueurs. Transparence totale sur notre mod\u00e8le.')
+@section('title', 'Comment ça marche - ' . \App\Models\Setting::get('company_name', 'ResaDZ'))
+@section('meta_description', 'Découvrez comment fonctionne ResaDZ : service gratuit pour les locataires, visibilité et gestion simplifiée pour les loueurs. Transparence totale sur notre modèle.')
 
 @section('content')
 
