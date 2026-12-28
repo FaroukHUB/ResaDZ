@@ -1,6 +1,6 @@
 // Service Worker for ResaDZ PWA — Cache offline + Push Notifications
 
-const CACHE_NAME = 'resadz-v2';
+const CACHE_NAME = 'resadz-v3';
 const STATIC_ASSETS = [
     '/assets/favicon.png',
     '/assets/favicon-96x96.png',
