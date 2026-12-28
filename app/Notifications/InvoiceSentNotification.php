@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\Invoice;
+use App\Models\Loueur;
 use App\Models\Setting;
 use App\Support\CommissionPayment;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -31,6 +32,10 @@ class InvoiceSentNotification extends Notification
                 ? "Votre facture {$invoice->invoice_number} devait être réglée le {$invoice->due_date->format('d/m/Y')}. Si vous venez de payer, ignorez ce message."
                 : "Votre facture {$invoice->invoice_number} est disponible, à régler avant le {$invoice->due_date->format('d/m/Y')}.")
             ->line("**Montant : {$total}** (soit {$eur})");
+
+        if ($this->reminder && ($date = Loueur::commissionSuspensionDate($invoice)) && $date->isFuture()) {
+            $mail->line("Sans règlement, vos véhicules ne seront plus visibles sur le site à partir du {$date->format('d/m/Y')}.");
+        }
 
         foreach (CommissionPayment::methods() as $method) {
             $mail->line("**{$method['label']}** - {$method['detail']}");

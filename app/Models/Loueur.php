@@ -749,6 +749,29 @@ class Loueur extends Model
         return 'https://wa.me/' . $digits . '?text=' . rawurlencode($message);
     }
 
+    /** Motif pose par la suspension automatique, pour ne lever que celle-la. */
+    public const SUSPENDED_FOR_COMMISSION = 'Commission impayée';
+
+    /** Date a laquelle le compte sera suspendu si la facture reste impayee. */
+    public static function commissionSuspensionDate(Invoice $invoice): ?\Carbon\Carbon
+    {
+        $days = (int) Setting::get('commission_suspend_after_days', 15);
+
+        return $days > 0 ? $invoice->due_date->copy()->addDays($days) : null;
+    }
+
+    /** Leve la suspension automatique des que plus aucune facture ne la justifie. */
+    public function liftCommissionSuspension(): void
+    {
+        if (! $this->is_suspended || $this->suspension_reason !== self::SUSPENDED_FOR_COMMISSION) {
+            return;
+        }
+
+        if (! $this->invoices()->forCommission()->open()->whereDate('due_date', '<', today())->exists()) {
+            $this->update(['is_suspended' => false, 'suspension_reason' => null]);
+        }
+    }
+
     /** Message de relance avec le montant du et les moyens de paiement. */
     public function commissionReminderText(): string
     {
@@ -800,7 +823,7 @@ class Loueur extends Model
      */
     public function scopeApproved($query)
     {
-        return $query->where('is_approved', true);
+        return $query->where('is_approved', true)->where('is_suspended', false);
     }
 
     public function scopeBySubdomain($query, string $subdomain)

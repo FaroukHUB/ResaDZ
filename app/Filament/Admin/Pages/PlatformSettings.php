@@ -43,6 +43,7 @@ class PlatformSettings extends Page
             'commission_rate_transfer' => Setting::get('commission_rate_transfer', 10),
             'commission_rate_delivery' => Setting::get('commission_rate_delivery', 10),
 
+            'commission_suspend_after_days' => Setting::get('commission_suspend_after_days', 15),
             'pay_holder' => Setting::get('pay_holder', ''),
             'pay_baridimob_rip' => Setting::get('pay_baridimob_rip', ''),
             'pay_ccp' => Setting::get('pay_ccp', ''),
@@ -270,6 +271,7 @@ class PlatformSettings extends Page
                                         Forms\Components\TextInput::make('pay_baridimob_rip')->label('RIP BaridiMob')->maxLength(40),
                                         Forms\Components\TextInput::make('pay_ccp')->label('Compte CCP et clé')->maxLength(40),
                                         Forms\Components\TextInput::make('pay_eur_iban')->label('IBAN (virement en euros)')->maxLength(60),
+                                        Forms\Components\TextInput::make('commission_suspend_after_days')->label('Suspendre après')->numeric()->integer()->minValue(0)->maxValue(365)->required()->suffix('jours de retard')->helperText('0 = jamais. Réactivation automatique dès le paiement.'),
                                         Forms\Components\TextInput::make('pay_cash')->label('Espèces : où et comment')->maxLength(200)->columnSpanFull(),
                                     ])
                                     ->columns(2),
@@ -582,6 +584,7 @@ class PlatformSettings extends Page
         Setting::set('commission_rate_transfer', $data['commission_rate_transfer'], 'pricing', 'number');
         Setting::set('commission_rate_delivery', $data['commission_rate_delivery'], 'pricing', 'number');
 
+        Setting::set('commission_suspend_after_days', (int) $data['commission_suspend_after_days'], 'pricing', 'number');
         foreach (['pay_holder', 'pay_baridimob_rip', 'pay_ccp', 'pay_eur_iban', 'pay_cash'] as $key) {
             Setting::set($key, trim((string) ($data[$key] ?? '')), 'pricing', 'text');
         }

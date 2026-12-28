@@ -17,6 +17,7 @@ class VehicleController extends Controller
     public function index(Request $request): JsonResponse
     {
         $query = Vehicle::with(['brand', 'category'])
+            ->fromApprovedLoueur()
             ->active()
             ->where('status', 'available');
 
@@ -79,6 +80,7 @@ class VehicleController extends Controller
         $limit = $request->get('limit', 5);
 
         $vehicles = Vehicle::with(['brand', 'category'])
+            ->fromApprovedLoueur()
             ->active()
             ->where('status', 'available')
             ->featured()
@@ -98,6 +100,7 @@ class VehicleController extends Controller
     public function show(string $slug): JsonResponse
     {
         $vehicle = Vehicle::with(['brand', 'category'])
+            ->fromApprovedLoueur()
             ->where('slug', $slug)
             ->active()
             ->first();
@@ -130,6 +133,7 @@ class VehicleController extends Controller
         }
 
         $vehicles = Vehicle::with(['brand', 'category'])
+            ->fromApprovedLoueur()
             ->where('category_id', $category->id)
             ->active()
             ->where('status', 'available')
@@ -163,6 +167,7 @@ class VehicleController extends Controller
         }
 
         $vehicles = Vehicle::with(['brand', 'category'])
+            ->fromApprovedLoueur()
             ->where('brand_id', $brand->id)
             ->active()
             ->where('status', 'available')
@@ -191,7 +196,7 @@ class VehicleController extends Controller
             'end_date' => 'required|date|after_or_equal:start_date',
         ]);
 
-        $vehicle = Vehicle::where('slug', $slug)->active()->first();
+        $vehicle = Vehicle::fromApprovedLoueur()->where('slug', $slug)->active()->first();
 
         if (!$vehicle) {
             return response()->json([
@@ -217,7 +222,7 @@ class VehicleController extends Controller
      */
     public function unavailableDates(string $slug): JsonResponse
     {
-        $vehicle = Vehicle::where('slug', $slug)->active()->first();
+        $vehicle = Vehicle::fromApprovedLoueur()->where('slug', $slug)->active()->first();
 
         if (!$vehicle) {
             return response()->json(['success' => false, 'message' => 'Véhicule non trouvé'], 404);

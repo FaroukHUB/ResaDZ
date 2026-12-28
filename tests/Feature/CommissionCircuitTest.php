@@ -214,6 +214,37 @@ class CommissionCircuitTest extends TestCase
         $this->assertSame(3, Invoice::first()->reminder_count);
     }
 
+    public function test_suspension_a_15_jours_puis_reactivation_au_paiement(): void
+    {
+        $b = $this->finish($this->booking($this->loueur()));
+        $l = $b->loueur;
+        $l->update(['is_approved' => true]);
+        $this->travel(4)->days();
+        $this->invoiceRun();
+        $day = fn () => $this->artisan('invoices:follow-up')->assertSuccessful();
+
+        $this->travelTo(Invoice::first()->due_date->addDays(1)->setTime(9, 30));
+        $day();
+        $this->travelTo(Invoice::first()->due_date->addDays(14)->setTime(9, 30));
+        $day();
+        $this->assertFalse($l->fresh()->is_suspended);
+        $this->assertSame(1, Vehicle::fromApprovedLoueur()->count());
+        $this->travel(1)->days();
+        $day();
+        $this->assertTrue($l->fresh()->is_suspended);
+        $this->assertSame(0, Vehicle::fromApprovedLoueur()->count());
+        $this->get('/reserver/' . $b->vehicle->slug)->assertNotFound();
+        $this->actingAs($l->user->fresh())->get('/loueur/invoices')->assertOk()->assertSee('Votre compte est suspendu');
+
+        Invoice::first()->markAsPaid('ccp');
+        $this->assertFalse($l->fresh()->is_suspended);
+
+        // Une suspension decidee par l'admin n'est pas levee par un paiement
+        $l->fresh()->update(['is_suspended' => true, 'suspension_reason' => 'Autre motif']);
+        $l->fresh()->liftCommissionSuspension();
+        $this->assertTrue($l->fresh()->is_suspended);
+    }
+
     public function test_verification_n_ecrit_pas_aux_anciens_clients(): void
     {
         $l = $this->loueur();

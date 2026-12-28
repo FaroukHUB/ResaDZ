@@ -37,7 +37,7 @@ class ReservationController extends Controller
         ]);
 
         // Vérifier la disponibilité du véhicule
-        $vehicle = Vehicle::findOrFail($validated['vehicle_id']);
+        $vehicle = Vehicle::fromApprovedLoueur()->findOrFail($validated['vehicle_id']);
 
         if (!$vehicle->isAvailableForDates($validated['start_date'], $validated['end_date'])) {
             return response()->json([

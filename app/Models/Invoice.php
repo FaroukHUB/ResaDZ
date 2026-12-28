@@ -75,6 +75,7 @@ class Invoice extends Model
         static::updated(function ($invoice) {
             if ($invoice->wasChanged('status')) {
                 $invoice->syncCommissions();
+                $invoice->loueur?->liftCommissionSuspension();
             }
         });
     }

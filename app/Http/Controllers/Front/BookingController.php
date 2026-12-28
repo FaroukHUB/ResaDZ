@@ -21,6 +21,7 @@ class BookingController extends Controller
     public function create(string $slug)
     {
         $vehicle = Vehicle::with(['brand', 'category', 'loueur'])
+            ->fromApprovedLoueur()
             ->where('slug', $slug)
             ->where('is_active', true)
             ->where('status', 'available')
@@ -236,7 +237,7 @@ class BookingController extends Controller
         $loueur = $vehicle->loueur;
 
         // Un véhicule sans loueur ne peut pas être réservé
-        if (!$vehicle->loueur_id || !$loueur) {
+        if (!$vehicle->loueur_id || !$loueur || !$loueur->is_approved || $loueur->is_suspended) {
             return back()->withErrors(['vehicle_id' => 'Ce véhicule n\'est pas disponible à la réservation.'])->withInput();
         }
 

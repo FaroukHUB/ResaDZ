@@ -368,7 +368,7 @@ class Vehicle extends Model
      */
     public function scopeFromApprovedLoueur($query)
     {
-        return $query->whereHas('loueur', fn ($q) => $q->where('is_approved', true));
+        return $query->whereHas('loueur', fn ($q) => $q->approved());
     }
 
     public function scopeAvailable($query)

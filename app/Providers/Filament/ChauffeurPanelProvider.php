@@ -111,6 +111,11 @@ class ChauffeurPanelProvider extends PanelProvider
     protected function renderValidationBanner(): string
     {
         $user = Auth::user();
+        if ($user?->loueur?->is_suspended) {
+            return '<div style="background:#fef2f2;border-bottom:1px solid #fecaca;padding:14px 16px;color:#7f1d1d;font-size:14px;"><strong>Votre compte est suspendu'
+                . ($user->loueur->suspension_reason ? ' : ' . e(mb_strtolower($user->loueur->suspension_reason)) : '')
+                . '.</strong> Vos trajets ne sont plus visibles sur le site. Contactez ResaDZ pour régler.</div>';
+        }
         if (!$user || !$user->loueur || $user->loueur->is_approved) {
             return '';
         }
